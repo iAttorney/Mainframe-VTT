@@ -1,0 +1,210 @@
+@import "tailwindcss";
+
+:root {
+  --crt-bg: #0a0c0a;
+  --crt-surface: #0e130e;
+  --crt-surface-raised: #131b13;
+  --crt-border: rgba(51, 255, 102, 0.24);
+  --crt-border-strong: rgba(51, 255, 102, 0.55);
+  --crt-green: #33ff66;
+  --crt-green-muted: #22b84a;
+  --crt-green-faint: rgba(51, 255, 102, 0.1);
+  --crt-amber: #ffb000;
+  --crt-amber-muted: #b37b00;
+  --crt-amber-faint: rgba(255, 176, 0, 0.12);
+  --crt-red: #ff3333;
+  --crt-red-muted: #b82525;
+  --crt-red-faint: rgba(255, 51, 51, 0.14);
+  --ease-out-crt: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Semantic z-index scale */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-overlay: 20;
+  --z-scanline: 30;
+  --z-modal: 40;
+}
+
+@theme inline {
+  --color-crt-bg: var(--crt-bg);
+  --color-crt-surface: var(--crt-surface);
+  --color-crt-raised: var(--crt-surface-raised);
+  --color-crt-green: var(--crt-green);
+  --color-crt-amber: var(--crt-amber);
+  --color-crt-red: var(--crt-red);
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", "Cascadia Mono", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--crt-bg);
+  color: var(--crt-green);
+  font-family: var(--font-mono);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: dark;
+}
+
+::selection {
+  background: var(--crt-green);
+  color: var(--crt-bg);
+}
+
+/* Custom CRT scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--crt-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(51, 255, 102, 0.28);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(51, 255, 102, 0.55);
+}
+
+/* Subtle CRT scanline & vignette overlay */
+.crt-scanlines {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-scanline);
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.22) 3px,
+      rgba(0, 0, 0, 0.22) 4px
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 62%,
+      rgba(0, 0, 0, 0.48) 100%
+    );
+}
+
+.crt-glow {
+  text-shadow: 0 0 8px rgba(51, 255, 102, 0.35);
+}
+
+.crt-glow-amber {
+  text-shadow: 0 0 8px rgba(255, 176, 0, 0.4);
+}
+
+.crt-glow-red {
+  text-shadow: 0 0 10px rgba(255, 51, 51, 0.48);
+}
+
+.crt-panel {
+  background-color: var(--crt-surface);
+  border: 1px solid var(--crt-border);
+}
+
+.crt-panel-amber {
+  background-color: rgba(255, 176, 0, 0.04);
+  border: 1px solid rgba(255, 176, 0, 0.38);
+}
+
+.crt-panel-red {
+  background-color: rgba(255, 51, 51, 0.05);
+  border: 1px solid rgba(255, 51, 51, 0.45);
+}
+
+/* Focus visible ring for keyboard navigation */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--crt-green);
+  outline-offset: 2px;
+}
+
+/* Tactile active press on buttons */
+.crt-btn {
+  transition: background-color 140ms var(--ease-out-crt),
+    border-color 140ms var(--ease-out-crt),
+    color 140ms var(--ease-out-crt),
+    transform 100ms var(--ease-out-crt);
+}
+
+.crt-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Redacted privacy shield for private directives */
+.directive-redacted {
+  filter: blur(8px);
+  user-select: none;
+  pointer-events: none;
+  opacity: 0.45;
+  transition: filter 180ms var(--ease-out-crt), opacity 180ms var(--ease-out-crt);
+}
+
+.directive-revealed {
+  filter: blur(0);
+  opacity: 1;
+  transition: filter 180ms var(--ease-out-crt), opacity 180ms var(--ease-out-crt);
+}
+
+.redacted-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 176, 0, 0.07),
+    rgba(255, 176, 0, 0.07) 6px,
+    rgba(10, 12, 10, 0.72) 6px,
+    rgba(10, 12, 10, 0.72) 12px
+  );
+}
+
+/* Subtle animations */
+@keyframes crt-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.38;
+  }
+}
+
+@keyframes crt-cursor {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.animate-crt-pulse {
+  animation: crt-pulse 1.6s ease-in-out infinite;
+}
+
+.animate-crt-cursor {
+  animation: crt-cursor 1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-crt-pulse,
+  .animate-crt-cursor {
+    animation: none;
+  }
+
+  .crt-btn,
+  .directive-redacted,
+  .directive-revealed {
+    transition: none;
+  }
+}
