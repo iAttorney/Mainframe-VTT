@@ -2,6 +2,13 @@
 
 All notable changes to **MOTHERSHIP // Ship Mainframe & Directives Terminal** are documented in this file.
 
+## [0.5.1] — 2026-12-02
+
+### Added
+- **Widescreen Laptop Workstation Layout for `/play`**: On laptop/desktop viewports (`lg:` and up), `/play` now expands into a full-screen 2-column shipboard workstation (8-column **Mainframe Terminal Log & Public Feed** + 4-column **Encrypted Directives** sidebar with privacy shield + live **Crew Transponders** status footer + top countdown telemetry chip), while keeping the thumb-friendly mobile datapad layout on phones.
+
+---
+
 ## [0.5.0] — 2026-12-02 (Step 5: Session Prep, Preloaded NPCs & Handout Drops)
 
 ### Added
