@@ -4,7 +4,13 @@ export type AlertStatus = "NORMAL" | "AMBER" | "RED";
 
 export type CrewStatus = "ACTIVE" | "COMPROMISED" | "MIA" | "KIA";
 
-export type TransmissionCategory = "BROADCAST" | "DIRECTIVE" | "WHISPER";
+export type TransmissionCategory =
+  | "BROADCAST"
+  | "DIRECTIVE"
+  | "WHISPER"
+  | "HANDOUT";
+
+export type HandoutCategory = "HANDOUT" | "LOG" | "DOSSIER" | "SCHEMATIC";
 
 export type QueryStatus = "PENDING" | "RESOLVED";
 
@@ -36,8 +42,56 @@ export interface Transmission {
   category: TransmissionCategory;
   title: string;
   body: string;
+  image_url?: string | null;
   is_read: boolean;
   created_at: string;
+}
+
+export interface NpcRow {
+  id: string;
+  room_id: string;
+  name: string;
+  role: string;
+  location: string;
+  status: CrewStatus;
+  public_notes: string;
+  secret_notes: string;
+  token_color: string;
+  created_at: string;
+}
+
+export interface HandoutRow {
+  id: string;
+  room_id: string;
+  title: string;
+  body: string;
+  image_url: string | null;
+  category: HandoutCategory;
+  is_dropped: boolean;
+  created_at: string;
+}
+
+export interface PrepPackJson {
+  version: 1;
+  ship_name?: string;
+  theme?: CrtTheme;
+  active_map_url?: string | null;
+  scenario_prompt?: string;
+  npcs: Array<{
+    name: string;
+    role: string;
+    location: string;
+    status: CrewStatus;
+    public_notes: string;
+    secret_notes: string;
+    token_color: string;
+  }>;
+  handouts: Array<{
+    title: string;
+    body: string;
+    image_url: string | null;
+    category: HandoutCategory;
+  }>;
 }
 
 export interface TerminalQuery {

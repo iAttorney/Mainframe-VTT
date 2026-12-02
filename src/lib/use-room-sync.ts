@@ -14,6 +14,10 @@ import type {
   CrewMember,
   CrewStatus,
   FogBlockRow,
+  HandoutCategory,
+  HandoutRow,
+  NpcRow,
+  PrepPackJson,
   RoomRow,
   TerminalQuery,
   TokenRow,
@@ -202,6 +206,8 @@ export function useRoomSync(roomId: string | null) {
   const [queries, setQueries] = useState<TerminalQuery[]>([]);
   const [tokens, setTokens] = useState<TokenRow[]>([]);
   const [fogBlocks, setFogBlocks] = useState<FogBlockRow[]>([]);
+  const [npcs, setNpcs] = useState<NpcRow[]>([]);
+  const [handouts, setHandouts] = useState<HandoutRow[]>([]);
   const [loading, setLoading] = useState<boolean>(Boolean(roomId));
   const [error, setError] = useState<string | null>(null);
   const [connectionState, setConnectionState] = useState<ConnectionState>(
@@ -221,7 +227,7 @@ export function useRoomSync(roomId: string | null) {
     if (!roomId || !isSupabaseConfigured) return;
     const supabase = getSupabaseClient();
 
-    const [roomRes, crewRes, txRes, queryRes, tokenRes, fogRes] =
+    const [roomRes, crewRes, txRes, queryRes, tokenRes, fogRes, npcRes, handoutRes] =
       await Promise.all([
         supabase.from("rooms").select("*").eq("id", roomId).maybeSingle(),
         supabase
@@ -241,6 +247,16 @@ export function useRoomSync(roomId: string | null) {
           .order("created_at", { ascending: true }),
         supabase.from("tokens").select("*").eq("room_id", roomId),
         supabase.from("fog_blocks").select("*").eq("room_id", roomId),
+        supabase
+          .from("npcs")
+          .select("*")
+          .eq("room_id", roomId)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("handouts")
+          .select("*")
+          .eq("room_id", roomId)
+          .order("created_at", { ascending: false }),
       ]);
 
     if (roomRes.error) {
@@ -270,6 +286,12 @@ export function useRoomSync(roomId: string | null) {
     }
     if (!fogRes.error && fogRes.data) {
       setFogBlocks(fogRes.data as FogBlockRow[]);
+    }
+    if (!npcRes.error && npcRes.data) {
+      setNpcs(npcRes.data as NpcRow[]);
+    }
+    if (!handoutRes.error && handoutRes.data) {
+      setHandouts(handoutRes.data as HandoutRow[]);
     }
     setError(null);
     setLoading(false);
@@ -451,6 +473,66 @@ export function useRoomSync(roomId: string | null) {
             const removed = payload.old as { id?: string };
             if (removed.id) {
               setFogBlocks((prev) => prev.filter((f) => f.id !== removed.id));
+            }
+          }
+          setLastSyncedAt(new Date().toISOString());
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "npcs",
+          filter: `room_id=eq.${roomId}`,
+        },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            const incoming = payload.new as NpcRow;
+            setNpcs((prev) =>
+              prev.some((n) => n.id === incoming.id)
+                ? prev.map((n) => (n.id === incoming.id ? incoming : n))
+                : [...prev, incoming]
+            );
+          } else if (payload.eventType === "UPDATE") {
+            const updated = payload.new as NpcRow;
+            setNpcs((prev) =>
+              prev.map((n) => (n.id === updated.id ? updated : n))
+            );
+          } else if (payload.eventType === "DELETE") {
+            const removed = payload.old as { id?: string };
+            if (removed.id) {
+              setNpcs((prev) => prev.filter((n) => n.id !== removed.id));
+            }
+          }
+          setLastSyncedAt(new Date().toISOString());
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "handouts",
+          filter: `room_id=eq.${roomId}`,
+        },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            const incoming = payload.new as HandoutRow;
+            setHandouts((prev) =>
+              prev.some((h) => h.id === incoming.id)
+                ? prev.map((h) => (h.id === incoming.id ? incoming : h))
+                : [incoming, ...prev]
+            );
+          } else if (payload.eventType === "UPDATE") {
+            const updated = payload.new as HandoutRow;
+            setHandouts((prev) =>
+              prev.map((h) => (h.id === updated.id ? updated : h))
+            );
+          } else if (payload.eventType === "DELETE") {
+            const removed = payload.old as { id?: string };
+            if (removed.id) {
+              setHandouts((prev) => prev.filter((h) => h.id !== removed.id));
             }
           }
           setLastSyncedAt(new Date().toISOString());
@@ -745,11 +827,17 @@ export function useRoomSync(roomId: string | null) {
       category: TransmissionCategory;
       title: string;
       body: string;
+      image_url?: string | null;
     }) => {
       if (!roomId) return;
       const title = input.title.trim();
       const body = input.body.trim();
-      if (!title || !body) return;
+      const image_url = input.image_url?.trim() || null;
+      if (!title || (!body && !image_url)) return;
+      if (image_url && image_url.toLowerCase().startsWith("data:")) {
+        setError("Base64 images are not allowed. Upload a file or use an https:// URL.");
+        return;
+      }
 
       const supabase = getSupabaseClient();
       const { error: err } = await supabase.from("transmissions").insert({
@@ -758,11 +846,219 @@ export function useRoomSync(roomId: string | null) {
         category: input.category,
         title,
         body,
+        image_url,
         is_read: false,
       });
       if (err) setError(err.message);
     },
     [roomId]
+  );
+
+  const addNpc = useCallback(
+    async (input: {
+      name: string;
+      role: string;
+      location: string;
+      status?: CrewStatus;
+      public_notes?: string;
+      secret_notes?: string;
+      token_color?: string;
+    }) => {
+      if (!roomId) return;
+      const name = input.name.trim().toUpperCase();
+      if (!name) return;
+      const supabase = getSupabaseClient();
+      const { data, error: err } = await supabase
+        .from("npcs")
+        .insert({
+          room_id: roomId,
+          name,
+          role: input.role.trim().toUpperCase() || "CREW",
+          location: input.location.trim().toUpperCase() || "UNKNOWN",
+          status: input.status ?? "ACTIVE",
+          public_notes: input.public_notes?.trim() ?? "",
+          secret_notes: input.secret_notes?.trim() ?? "",
+          token_color: input.token_color || "#ffb000",
+        })
+        .select()
+        .single();
+      if (err) {
+        setError(err.message);
+        return;
+      }
+      if (data) {
+        const created = data as NpcRow;
+        setNpcs((prev) =>
+          prev.some((n) => n.id === created.id) ? prev : [...prev, created]
+        );
+      }
+    },
+    [roomId]
+  );
+
+  const updateNpcStatus = useCallback(
+    async (npcId: string, status: CrewStatus) => {
+      setNpcs((prev) =>
+        prev.map((n) => (n.id === npcId ? { ...n, status } : n))
+      );
+      const supabase = getSupabaseClient();
+      const { error: err } = await supabase
+        .from("npcs")
+        .update({ status })
+        .eq("id", npcId);
+      if (err) setError(err.message);
+    },
+    []
+  );
+
+  const deleteNpc = useCallback(async (npcId: string) => {
+    setNpcs((prev) => prev.filter((n) => n.id !== npcId));
+    const supabase = getSupabaseClient();
+    const { error: err } = await supabase.from("npcs").delete().eq("id", npcId);
+    if (err) setError(err.message);
+  }, []);
+
+  const addHandout = useCallback(
+    async (input: {
+      title: string;
+      body: string;
+      image_url?: string | null;
+      category?: HandoutCategory;
+    }) => {
+      if (!roomId) return;
+      const title = input.title.trim();
+      const body = input.body.trim();
+      const image_url = input.image_url?.trim() || null;
+      if (!title || (!body && !image_url)) return;
+      if (image_url && image_url.toLowerCase().startsWith("data:")) {
+        setError("Base64 images are not allowed. Upload a file or use an https:// URL.");
+        return;
+      }
+      const supabase = getSupabaseClient();
+      const { data, error: err } = await supabase
+        .from("handouts")
+        .insert({
+          room_id: roomId,
+          title,
+          body,
+          image_url,
+          category: input.category ?? "HANDOUT",
+          is_dropped: false,
+        })
+        .select()
+        .single();
+      if (err) {
+        setError(err.message);
+        return;
+      }
+      if (data) {
+        const created = data as HandoutRow;
+        setHandouts((prev) =>
+          prev.some((h) => h.id === created.id) ? prev : [created, ...prev]
+        );
+      }
+    },
+    [roomId]
+  );
+
+  const deleteHandout = useCallback(async (handoutId: string) => {
+    setHandouts((prev) => prev.filter((h) => h.id !== handoutId));
+    const supabase = getSupabaseClient();
+    const { error: err } = await supabase
+      .from("handouts")
+      .delete()
+      .eq("id", handoutId);
+    if (err) setError(err.message);
+  }, []);
+
+  const dropHandout = useCallback(
+    async (handout: HandoutRow, targetCrewId: string | null) => {
+      if (!roomId) return;
+      const supabase = getSupabaseClient();
+      const { error: txErr } = await supabase.from("transmissions").insert({
+        room_id: roomId,
+        target_crew_id: targetCrewId,
+        category: "HANDOUT",
+        title: `[${handout.category}] ${handout.title}`,
+        body: handout.body,
+        image_url: handout.image_url,
+        is_read: false,
+      });
+      if (txErr) {
+        setError(txErr.message);
+        return;
+      }
+      setHandouts((prev) =>
+        prev.map((h) =>
+          h.id === handout.id ? { ...h, is_dropped: true } : h
+        )
+      );
+      await supabase
+        .from("handouts")
+        .update({ is_dropped: true })
+        .eq("id", handout.id);
+    },
+    [roomId]
+  );
+
+  const importPrepPack = useCallback(
+    async (pack: PrepPackJson) => {
+      if (!roomId) return;
+      const supabase = getSupabaseClient();
+      const roomPatch: Partial<RoomRow> = {};
+      if (pack.ship_name?.trim()) {
+        roomPatch.ship_name = pack.ship_name.trim().toUpperCase();
+      }
+      if (pack.theme) {
+        roomPatch.theme = normalizeTheme(pack.theme);
+      }
+      if (
+        typeof pack.active_map_url === "string" &&
+        !pack.active_map_url.toLowerCase().startsWith("data:")
+      ) {
+        roomPatch.active_map_url = pack.active_map_url.trim() || null;
+      }
+      if (Object.keys(roomPatch).length > 0) {
+        await supabase.from("rooms").update(roomPatch).eq("id", roomId);
+      }
+      if (Array.isArray(pack.npcs) && pack.npcs.length > 0) {
+        const npcRows = pack.npcs
+          .filter((n) => n?.name?.trim())
+          .map((n) => ({
+            room_id: roomId,
+            name: n.name.trim().toUpperCase(),
+            role: (n.role || "CREW").trim().toUpperCase(),
+            location: (n.location || "UNKNOWN").trim().toUpperCase(),
+            status: n.status || "ACTIVE",
+            public_notes: n.public_notes || "",
+            secret_notes: n.secret_notes || "",
+            token_color: n.token_color || "#ffb000",
+          }));
+        if (npcRows.length > 0) {
+          await supabase.from("npcs").insert(npcRows);
+        }
+      }
+      if (Array.isArray(pack.handouts) && pack.handouts.length > 0) {
+        const handoutRows = pack.handouts
+          .filter((h) => h?.title?.trim())
+          .map((h) => ({
+            room_id: roomId,
+            title: h.title.trim(),
+            body: h.body || "",
+            image_url:
+              h.image_url && !h.image_url.toLowerCase().startsWith("data:")
+                ? h.image_url
+                : null,
+            category: h.category || "HANDOUT",
+            is_dropped: false,
+          }));
+        if (handoutRows.length > 0) {
+          await supabase.from("handouts").insert(handoutRows);
+        }
+      }
+      await fetchRoomState();
+    },
+    [roomId, fetchRoomState]
   );
 
   const markTransmissionRead = useCallback(async (txId: string) => {
@@ -842,6 +1138,8 @@ export function useRoomSync(roomId: string | null) {
     queries,
     tokens,
     fogBlocks,
+    npcs,
+    handouts,
     loading,
     error,
     connectionState,
@@ -862,6 +1160,13 @@ export function useRoomSync(roomId: string | null) {
     toggleFogBlock,
     deleteFogBlock,
     setAllFogRevealed,
+    addNpc,
+    updateNpcStatus,
+    deleteNpc,
+    addHandout,
+    deleteHandout,
+    dropHandout,
+    importPrepPack,
     manualResync,
   };
 }

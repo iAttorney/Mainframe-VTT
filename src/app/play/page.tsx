@@ -6,12 +6,15 @@ import { useSearchParams } from "next/navigation";
 import {
   Eye,
   EyeOff,
+  FileText,
   Lock,
   LogOut,
   Radio,
   Send,
   ShieldAlert,
   Terminal as TerminalIcon,
+  X,
+  ZoomIn,
 } from "lucide-react";
 import { AlertBadge } from "@/components/AlertBadge";
 import { ConnectionPill } from "@/components/ConnectionPill";
@@ -34,10 +37,11 @@ type PlayTab = "TERMINAL" | "DIRECTIVES";
 
 interface TerminalFeedItem {
   id: string;
-  kind: "BROADCAST" | "QUERY";
+  kind: "BROADCAST" | "HANDOUT" | "QUERY";
   created_at: string;
   title?: string;
   body?: string;
+  image_url?: string | null;
   prompt_text?: string;
   response_text?: string | null;
   status?: "PENDING" | "RESOLVED";
@@ -62,6 +66,10 @@ function PlayDatapadInner() {
   const [commandInput, setCommandInput] = useState("");
   const [sendingQuery, setSendingQuery] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
+  const [lightboxImage, setLightboxImage] = useState<{
+    url: string;
+    title: string;
+  } | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -94,16 +102,21 @@ function PlayDatapadInner() {
     [crew, session?.crewId]
   );
 
-  // Public shipwide broadcasts + this crew member's terminal queries in chronological order
+  // Public shipwide broadcasts, public handouts, and this crew member's terminal queries in chronological order
   const terminalFeed = useMemo<TerminalFeedItem[]>(() => {
-    const broadcasts: TerminalFeedItem[] = transmissions
-      .filter((tx) => tx.target_crew_id === null || tx.category === "BROADCAST")
+    const publicItems: TerminalFeedItem[] = transmissions
+      .filter(
+        (tx) =>
+          tx.target_crew_id === null &&
+          (tx.category === "BROADCAST" || tx.category === "HANDOUT")
+      )
       .map((tx) => ({
         id: tx.id,
-        kind: "BROADCAST",
+        kind: tx.category === "HANDOUT" ? "HANDOUT" : "BROADCAST",
         created_at: tx.created_at,
         title: tx.title,
         body: tx.body,
+        image_url: tx.image_url,
       }));
 
     const myQueries: TerminalFeedItem[] = queries
@@ -117,7 +130,7 @@ function PlayDatapadInner() {
         status: q.status,
       }));
 
-    return [...broadcasts, ...myQueries].sort(
+    return [...publicItems, ...myQueries].sort(
       (a, b) =>
         new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
@@ -131,14 +144,16 @@ function PlayDatapadInner() {
     [queries, session?.crewId]
   );
 
-  // Private directives & whispers targeted to this crew member (newest first)
+  // Private directives, whispers, and private handouts targeted to this crew member (newest first)
   const privateDirectives = useMemo(
     () =>
       transmissions
         .filter(
           (tx) =>
             tx.target_crew_id === session?.crewId &&
-            (tx.category === "DIRECTIVE" || tx.category === "WHISPER")
+            (tx.category === "DIRECTIVE" ||
+              tx.category === "WHISPER" ||
+              tx.category === "HANDOUT")
         )
         .sort(
           (a, b) =>
@@ -457,6 +472,55 @@ function PlayDatapadInner() {
                   </div>
                 ) : (
                   terminalFeed.map((item) => {
+                    if (item.kind === "HANDOUT") {
+                      return (
+                        <article
+                          key={item.id}
+                          className="border border-crt-primary/55 bg-crt-surface p-2.5 space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[10px] tracking-wider uppercase text-crt-primary">
+                            <span className="flex items-center gap-1.5 font-bold">
+                              <FileText className="w-3 h-3 shrink-0" />
+                              DATA HANDOUT
+                            </span>
+                            <span className="tabular-nums opacity-75">
+                              {formatTimeShort(item.created_at)}
+                            </span>
+                          </div>
+                          <h2 className="text-xs font-bold tracking-wide text-crt-primary crt-glow uppercase">
+                            {item.title}
+                          </h2>
+                          {item.image_url && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLightboxImage({
+                                  url: item.image_url!,
+                                  title: item.title ?? "HANDOUT",
+                                })
+                              }
+                              className="group relative block w-full border border-crt-primary/45 overflow-hidden bg-crt-bg text-left"
+                            >
+                              <img
+                                src={item.image_url}
+                                alt={item.title ?? "Handout attachment"}
+                                className="w-full max-h-56 object-contain bg-crt-bg"
+                              />
+                              <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 text-[10px] font-bold uppercase bg-crt-bg/90 border border-crt-primary/60 text-crt-primary inline-flex items-center gap-1">
+                                <ZoomIn className="w-3 h-3" />
+                                TAP TO INSPECT
+                              </span>
+                            </button>
+                          )}
+                          {item.body && (
+                            <p className="text-xs leading-relaxed text-crt-primary/90 whitespace-pre-wrap">
+                              {item.body}
+                            </p>
+                          )}
+                        </article>
+                      );
+                    }
+
                     if (item.kind === "BROADCAST") {
                       return (
                         <article
@@ -601,6 +665,7 @@ function PlayDatapadInner() {
                 privateDirectives.map((tx) => {
                   const isRevealed = Boolean(revealedIds[tx.id]);
                   const isWhisper = tx.category === "WHISPER";
+                  const isPrivateHandout = tx.category === "HANDOUT";
 
                   return (
                     <article
@@ -620,7 +685,11 @@ function PlayDatapadInner() {
                                 : "border-[#ffb000]/60 text-[#ffb000] bg-[#ffb000]/12"
                             }`}
                           >
-                            {isWhisper ? "WHISPER" : "SECRET DIRECTIVE"}
+                            {isWhisper
+                              ? "WHISPER"
+                              : isPrivateHandout
+                                ? "PRIVATE HANDOUT"
+                                : "SECRET DIRECTIVE"}
                           </span>
                           {!tx.is_read && (
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#ffb000] uppercase animate-crt-pulse">
@@ -650,9 +719,36 @@ function PlayDatapadInner() {
                           >
                             {tx.title}
                           </h2>
-                          <p className="text-xs leading-relaxed text-crt-primary/92 whitespace-pre-wrap">
-                            {tx.body}
-                          </p>
+                          {tx.image_url && (
+                            <button
+                              type="button"
+                              disabled={!isRevealed}
+                              onClick={() =>
+                                setLightboxImage({
+                                  url: tx.image_url!,
+                                  title: tx.title,
+                                })
+                              }
+                              className="relative block w-full mb-2 border border-crt-primary/40 overflow-hidden bg-crt-bg"
+                            >
+                              <img
+                                src={tx.image_url}
+                                alt={tx.title}
+                                className="w-full max-h-52 object-contain bg-crt-bg"
+                              />
+                              {isRevealed && (
+                                <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 text-[10px] font-bold uppercase bg-crt-bg/90 border border-crt-primary/60 text-crt-primary inline-flex items-center gap-1">
+                                  <ZoomIn className="w-3 h-3" />
+                                  ZOOM
+                                </span>
+                              )}
+                            </button>
+                          )}
+                          {tx.body && (
+                            <p className="text-xs leading-relaxed text-crt-primary/92 whitespace-pre-wrap">
+                              {tx.body}
+                            </p>
+                          )}
                         </div>
 
                         {!isRevealed && (
@@ -734,6 +830,41 @@ function PlayDatapadInner() {
             )}
           </button>
         </nav>
+        {/* Full-screen Handout Image Lightbox */}
+        {lightboxImage && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={lightboxImage.title}
+            className="fixed inset-0 z-40 bg-crt-bg/95 backdrop-blur-xs flex flex-col p-3"
+            onClick={() => setLightboxImage(null)}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-crt-primary/35 pb-2 mb-2">
+              <span className="text-xs font-bold tracking-wider uppercase text-crt-primary truncate">
+                {lightboxImage.title}
+              </span>
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                aria-label="Close image viewer"
+                className="crt-btn min-h-[36px] px-2.5 border border-crt-primary/50 text-xs font-bold uppercase inline-flex items-center gap-1"
+              >
+                <X className="w-4 h-4" />
+                CLOSE
+              </button>
+            </div>
+            <div
+              className="flex-1 min-h-0 flex items-center justify-center overflow-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={lightboxImage.url}
+                alt={lightboxImage.title}
+                className="max-w-full max-h-full object-contain border border-crt-primary/35"
+              />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -23,6 +23,7 @@ import { AlertBadge } from "@/components/AlertBadge";
 import { ConnectionPill } from "@/components/ConnectionPill";
 import { RoomQrModal } from "@/components/RoomQrModal";
 import { WardenMapPanel } from "@/components/WardenMapPanel";
+import { WardenPrepPanel } from "@/components/WardenPrepPanel";
 import { WardenSettingsModal } from "@/components/WardenSettingsModal";
 import { playWardenSound } from "@/lib/local-audio";
 import {
@@ -84,6 +85,7 @@ export default function WardenPage() {
   // Modals & local BYOK AI settings
   const [qrOpen, setQrOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [lowerDeckTab, setLowerDeckTab] = useState<"MAP" | "PREP">("PREP");
   const [aiSettings, setAiSettings] = useState<WardenAiSettings>(
     DEFAULT_WARDEN_AI_SETTINGS
   );
@@ -119,6 +121,8 @@ export default function WardenPage() {
     queries,
     tokens,
     fogBlocks,
+    npcs,
+    handouts,
     loading,
     error,
     connectionState,
@@ -136,6 +140,13 @@ export default function WardenPage() {
     toggleFogBlock,
     deleteFogBlock,
     setAllFogRevealed,
+    addNpc,
+    updateNpcStatus,
+    deleteNpc,
+    addHandout,
+    deleteHandout,
+    dropHandout,
+    importPrepPack,
     manualResync,
   } = useRoomSync(session?.roomId ?? null);
 
@@ -216,13 +227,29 @@ export default function WardenPage() {
     setStreamingTarget(queryId);
     setDrafts((prev) => ({ ...prev, [queryId]: "" }));
 
+    const npcContextBlock =
+      npcs.length > 0
+        ? [
+            "PRELOADED SHIP NPCS (HIDDEN CONTEXT):",
+            ...npcs.map(
+              (n) =>
+                `- ${n.name} (${n.role}) | LOC: ${n.location} | STATUS: ${n.status}` +
+                (n.public_notes ? ` | PUBLIC: ${n.public_notes}` : "") +
+                (n.secret_notes ? ` | SECRET: ${n.secret_notes}` : "")
+            ),
+          ].join("\n")
+        : "";
+
     const userPrompt = [
       `SHIP: ${room?.ship_name ?? "STATION MAINFRAME"}`,
       `ALERT CONDITION: ${room?.alert_status ?? "NORMAL"}`,
+      npcContextBlock,
       `CREW SENDER: ${senderName}`,
       `TERMINAL QUERY: ${promptText}`,
       `Respond directly as the shipboard mainframe terminal.`,
-    ].join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     const result = await streamAiDraft({
       settings: aiSettings,
@@ -1211,23 +1238,79 @@ export default function WardenPage() {
         </section>
       </main>
 
-      {/* Tactical Deck Plan & Fog-of-War Manager */}
-      <div className="max-w-[1600px] w-full mx-auto px-4 pb-6">
-        <WardenMapPanel
-          roomId={session.roomId}
-          activeMapUrl={room?.active_map_url ?? null}
-          theme={normalizeTheme(room?.theme)}
-          tokens={tokens}
-          fogBlocks={fogBlocks}
-          onSetMapUrl={setActiveMapUrl}
-          onAddToken={addToken}
-          onMoveToken={moveToken}
-          onDeleteToken={deleteToken}
-          onAddFogBlock={addFogBlock}
-          onToggleFogBlock={toggleFogBlock}
-          onDeleteFogBlock={deleteFogBlock}
-          onSetAllFogRevealed={setAllFogRevealed}
-        />
+      {/* Lower Deck: Session Prep / NPCs / Handouts & Tactical Deck Map */}
+      <div className="max-w-[1600px] w-full mx-auto px-4 pb-6 space-y-2.5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setLowerDeckTab("PREP")}
+            className={`crt-btn min-h-[36px] px-4 border text-xs font-bold tracking-[0.16em] uppercase ${
+              lowerDeckTab === "PREP"
+                ? "border-[#ffb000] bg-[#ffb000]/16 text-[#ffb000]"
+                : "border-crt-primary/30 text-crt-primary/65 hover:border-crt-primary"
+            }`}
+          >
+            PREP, NPCS ({npcs.length}) &amp; HANDOUTS ({handouts.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setLowerDeckTab("MAP")}
+            className={`crt-btn min-h-[36px] px-4 border text-xs font-bold tracking-[0.16em] uppercase ${
+              lowerDeckTab === "MAP"
+                ? "border-crt-primary bg-crt-primary/16 text-crt-primary crt-glow"
+                : "border-crt-primary/30 text-crt-primary/65 hover:border-crt-primary"
+            }`}
+          >
+            TACTICAL DECK MAP ({tokens.length} TOKENS)
+          </button>
+        </div>
+
+        {lowerDeckTab === "PREP" ? (
+          <WardenPrepPanel
+            roomId={session.roomId}
+            room={room}
+            scenarioPrompt={aiSettings.scenarioPrompt}
+            crew={crew}
+            npcs={npcs}
+            handouts={handouts}
+            onAddNpc={addNpc}
+            onUpdateNpcStatus={updateNpcStatus}
+            onDeleteNpc={deleteNpc}
+            onSpawnNpcToken={async (npc) => {
+              await addToken({
+                label: npc.name,
+                color: npc.token_color,
+                x: 600 + Math.round((Math.random() - 0.5) * 140),
+                y: 400 + Math.round((Math.random() - 0.5) * 100),
+                radius: 20,
+              });
+              setLowerDeckTab("MAP");
+            }}
+            onAddHandout={addHandout}
+            onDeleteHandout={deleteHandout}
+            onDropHandout={dropHandout}
+            onImportPrepPack={importPrepPack}
+            onImportScenarioPrompt={(prompt) =>
+              handleSaveAiSettings({ ...aiSettings, scenarioPrompt: prompt })
+            }
+          />
+        ) : (
+          <WardenMapPanel
+            roomId={session.roomId}
+            activeMapUrl={room?.active_map_url ?? null}
+            theme={normalizeTheme(room?.theme)}
+            tokens={tokens}
+            fogBlocks={fogBlocks}
+            onSetMapUrl={setActiveMapUrl}
+            onAddToken={addToken}
+            onMoveToken={moveToken}
+            onDeleteToken={deleteToken}
+            onAddFogBlock={addFogBlock}
+            onToggleFogBlock={toggleFogBlock}
+            onDeleteFogBlock={deleteFogBlock}
+            onSetAllFogRevealed={setAllFogRevealed}
+          />
+        )}
       </div>
 
       <RoomQrModal

@@ -2,6 +2,18 @@
 
 All notable changes to **MOTHERSHIP // Ship Mainframe & Directives Terminal** are documented in this file.
 
+## [0.5.0] — 2026-12-02 (Step 5: Session Prep, Preloaded NPCs & Handout Drops)
+
+### Added
+- **Warden Prep, NPCs & Handouts Panel (`WardenPrepPanel`)**:
+  - **Preloaded NPCs (`npcs` table)**: Stage NPCs before game night with Name, Role, Location, Status, Public Notes, Secret Notes, and Token Color. Includes **1-click `+TOKEN`** spawning directly onto the Deck Plan and automatic hidden injection into the AI Mainframe's prompt context.
+  - **Preloaded Handout Queue (`handouts` table)**: Stage text logs, dossiers, schematics, and image handouts ahead of time without exposing them to players, then click **DROP NOW** to push to `ALL CREW` (appears in `/play` `TERMINAL`) or privately to a single player (lands behind the blurred privacy shield in `/play` `DIRECTIVES`).
+  - **Export / Import Prep Packs (`.json`)**: Export your ship designation, CRT theme, map URL, Scenario System Prompt, NPCs, and staged Handouts to a reusable `.json` file and import into any room in 1 click.
+- **Direct Image File Upload (Supabase Storage)**: Added `mainframe-assets` bucket migration (`003_prep_npcs_handouts_storage.sql`) and `uploadMainframeImage()` helper so Wardens can upload PNG/JPG/WEBP/GIF files directly from their laptop for both **Handouts** and **Deck Plan Maps**, while keeping `https://` image URLs supported as a fallback.
+- **Mobile Handout Viewer (`/play`)**: Added CRT-framed Handout cards and a full-screen tap-to-inspect image lightbox on `/play` for both public and revealed private image handouts.
+
+---
+
 ## [0.4.1] — 2026-12-02
 
 ### Added

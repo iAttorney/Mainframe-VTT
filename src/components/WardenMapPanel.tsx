@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Eraser,
@@ -13,11 +13,13 @@ import {
   Plus,
   SquareDashed,
   Trash2,
+  Upload,
 } from "lucide-react";
 import {
   DeckMapCanvas,
   type MapEditorTool,
 } from "@/components/DeckMapCanvas";
+import { uploadMainframeImage } from "@/lib/storage-upload";
 import type { CrtTheme } from "@/lib/themes";
 import type { FogBlockRow, TokenRow } from "@/types/mainframe";
 
@@ -73,13 +75,33 @@ export function WardenMapPanel({
 }: WardenMapPanelProps) {
   const [tool, setTool] = useState<MapEditorTool>("MOVE");
   const [mapUrlInput, setMapUrlInput] = useState(activeMapUrl ?? "");
+  const [uploadingMap, setUploadingMap] = useState(false);
   const [tokenLabel, setTokenLabel] = useState("");
   const [tokenColor, setTokenColor] = useState<string>("#33ff66");
   const [mapUrlError, setMapUrlError] = useState<string | null>(null);
+  const mapFileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setMapUrlInput(activeMapUrl ?? "");
   }, [activeMapUrl]);
+
+  const handleUploadMapFile = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setMapUrlError(null);
+    setUploadingMap(true);
+    const { url, error } = await uploadMainframeImage(roomId, "maps", file);
+    setUploadingMap(false);
+    if (error || !url) {
+      setMapUrlError(error ?? "Map upload failed.");
+      return;
+    }
+    setMapUrlInput(url);
+    await onSetMapUrl(url);
+  };
 
   const handleApplyMapUrl = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -236,7 +258,7 @@ export function WardenMapPanel({
 
         {/* Side Controls: Map URL + Tokens */}
         <div className="lg:col-span-3 space-y-3">
-          {/* External Deck Map URL */}
+          {/* Direct Map Upload (Priority) + URL Fallback */}
           <form
             onSubmit={handleApplyMapUrl}
             className="border border-crt-primary/25 bg-crt-bg p-2.5 space-y-2"
@@ -246,15 +268,33 @@ export function WardenMapPanel({
               className="text-[10px] tracking-widest uppercase text-crt-primary/75 flex items-center gap-1.5"
             >
               <ImageIcon className="w-3 h-3" />
-              DECK MAP IMAGE URL
+              DECK MAP IMAGE
             </label>
+
+            <input
+              ref={mapFileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              onChange={handleUploadMapFile}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={uploadingMap}
+              onClick={() => mapFileRef.current?.click()}
+              className="crt-btn w-full min-h-[34px] border border-crt-primary bg-crt-primary/15 text-[10px] font-bold tracking-wider uppercase hover:bg-crt-primary/25 disabled:opacity-40 inline-flex items-center justify-center gap-1.5"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              {uploadingMap ? "UPLOADING MAP..." : "UPLOAD MAP IMAGE"}
+            </button>
+
             <input
               id="warden-map-url"
               type="url"
               value={mapUrlInput}
               onChange={(e) => setMapUrlInput(e.target.value)}
-              placeholder="https://... (leave blank for schematic)"
-              className="w-full min-h-[34px] border border-crt-primary/35 bg-crt-surface px-2 text-xs text-crt-primary placeholder:text-crt-primary/30 focus:border-crt-primary focus:outline-none"
+              placeholder="...or paste https:// URL"
+              className="w-full min-h-[32px] border border-crt-primary/30 bg-crt-surface px-2 text-xs text-crt-primary placeholder:text-crt-primary/30 focus:border-crt-primary focus:outline-none"
             />
             {mapUrlError && (
               <div className="text-[10px] text-[#ff3333]">{mapUrlError}</div>
@@ -262,9 +302,9 @@ export function WardenMapPanel({
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="submit"
-                className="crt-btn min-h-[32px] border border-crt-primary/60 bg-crt-primary/12 text-[10px] font-bold tracking-wider uppercase hover:bg-crt-primary/22"
+                className="crt-btn min-h-[30px] border border-crt-primary/60 bg-crt-primary/12 text-[10px] font-bold tracking-wider uppercase hover:bg-crt-primary/22"
               >
-                SET MAP
+                SET URL
               </button>
               <button
                 type="button"
@@ -273,7 +313,7 @@ export function WardenMapPanel({
                   setMapUrlError(null);
                   void onSetMapUrl(null);
                 }}
-                className="crt-btn min-h-[32px] border border-crt-primary/25 text-[10px] font-bold tracking-wider uppercase text-crt-primary/70 hover:border-crt-primary"
+                className="crt-btn min-h-[30px] border border-crt-primary/25 text-[10px] font-bold tracking-wider uppercase text-crt-primary/70 hover:border-crt-primary"
               >
                 DEFAULT
               </button>
