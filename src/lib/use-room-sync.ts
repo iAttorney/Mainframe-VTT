@@ -8,8 +8,10 @@ import type {
   AlertStatus,
   CrewMember,
   CrewStatus,
+  FogBlockRow,
   RoomRow,
   TerminalQuery,
+  TokenRow,
   Transmission,
   TransmissionCategory,
 } from "@/types/mainframe";
@@ -190,6 +192,8 @@ export function useRoomSync(roomId: string | null) {
   const [crew, setCrew] = useState<CrewMember[]>([]);
   const [transmissions, setTransmissions] = useState<Transmission[]>([]);
   const [queries, setQueries] = useState<TerminalQuery[]>([]);
+  const [tokens, setTokens] = useState<TokenRow[]>([]);
+  const [fogBlocks, setFogBlocks] = useState<FogBlockRow[]>([]);
   const [loading, setLoading] = useState<boolean>(Boolean(roomId));
   const [error, setError] = useState<string | null>(null);
   const [connectionState, setConnectionState] = useState<ConnectionState>(
@@ -204,24 +208,27 @@ export function useRoomSync(roomId: string | null) {
     if (!roomId || !isSupabaseConfigured) return;
     const supabase = getSupabaseClient();
 
-    const [roomRes, crewRes, txRes, queryRes] = await Promise.all([
-      supabase.from("rooms").select("*").eq("id", roomId).maybeSingle(),
-      supabase
-        .from("crew_members")
-        .select("*")
-        .eq("room_id", roomId)
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("transmissions")
-        .select("*")
-        .eq("room_id", roomId)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("terminal_queries")
-        .select("*")
-        .eq("room_id", roomId)
-        .order("created_at", { ascending: true }),
-    ]);
+    const [roomRes, crewRes, txRes, queryRes, tokenRes, fogRes] =
+      await Promise.all([
+        supabase.from("rooms").select("*").eq("id", roomId).maybeSingle(),
+        supabase
+          .from("crew_members")
+          .select("*")
+          .eq("room_id", roomId)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("transmissions")
+          .select("*")
+          .eq("room_id", roomId)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("terminal_queries")
+          .select("*")
+          .eq("room_id", roomId)
+          .order("created_at", { ascending: true }),
+        supabase.from("tokens").select("*").eq("room_id", roomId),
+        supabase.from("fog_blocks").select("*").eq("room_id", roomId),
+      ]);
 
     if (roomRes.error) {
       setError(roomRes.error.message);
@@ -244,6 +251,12 @@ export function useRoomSync(roomId: string | null) {
     }
     if (!queryRes.error && queryRes.data) {
       setQueries(queryRes.data as TerminalQuery[]);
+    }
+    if (!tokenRes.error && tokenRes.data) {
+      setTokens(tokenRes.data as TokenRow[]);
+    }
+    if (!fogRes.error && fogRes.data) {
+      setFogBlocks(fogRes.data as FogBlockRow[]);
     }
     setError(null);
     setLoading(false);
@@ -370,6 +383,66 @@ export function useRoomSync(roomId: string | null) {
           setLastSyncedAt(new Date().toISOString());
         }
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "tokens",
+          filter: `room_id=eq.${roomId}`,
+        },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            const incoming = payload.new as TokenRow;
+            setTokens((prev) =>
+              prev.some((t) => t.id === incoming.id)
+                ? prev.map((t) => (t.id === incoming.id ? incoming : t))
+                : [...prev, incoming]
+            );
+          } else if (payload.eventType === "UPDATE") {
+            const updated = payload.new as TokenRow;
+            setTokens((prev) =>
+              prev.map((t) => (t.id === updated.id ? updated : t))
+            );
+          } else if (payload.eventType === "DELETE") {
+            const removed = payload.old as { id?: string };
+            if (removed.id) {
+              setTokens((prev) => prev.filter((t) => t.id !== removed.id));
+            }
+          }
+          setLastSyncedAt(new Date().toISOString());
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "fog_blocks",
+          filter: `room_id=eq.${roomId}`,
+        },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            const incoming = payload.new as FogBlockRow;
+            setFogBlocks((prev) =>
+              prev.some((f) => f.id === incoming.id)
+                ? prev.map((f) => (f.id === incoming.id ? incoming : f))
+                : [...prev, incoming]
+            );
+          } else if (payload.eventType === "UPDATE") {
+            const updated = payload.new as FogBlockRow;
+            setFogBlocks((prev) =>
+              prev.map((f) => (f.id === updated.id ? updated : f))
+            );
+          } else if (payload.eventType === "DELETE") {
+            const removed = payload.old as { id?: string };
+            if (removed.id) {
+              setFogBlocks((prev) => prev.filter((f) => f.id !== removed.id));
+            }
+          }
+          setLastSyncedAt(new Date().toISOString());
+        }
+      )
       .subscribe((status) => {
         channelStatusRef.current = status;
         if (status === "SUBSCRIBED") {
@@ -455,6 +528,167 @@ export function useRoomSync(roomId: string | null) {
         .from("rooms")
         .update({ countdown_end_at })
         .eq("id", roomId);
+      if (err) setError(err.message);
+    },
+    [roomId]
+  );
+
+  const setActiveMapUrl = useCallback(
+    async (rawUrl: string | null) => {
+      if (!roomId) return;
+      const cleaned = rawUrl?.trim() || null;
+      // Strict Rule 2: Never store Base64 data URIs in Postgres
+      if (cleaned && cleaned.toLowerCase().startsWith("data:")) {
+        setError("Base64 images are not allowed. Use an https:// image URL.");
+        return;
+      }
+      setRoom((prev) => (prev ? { ...prev, active_map_url: cleaned } : prev));
+      const supabase = getSupabaseClient();
+      const { error: err } = await supabase
+        .from("rooms")
+        .update({ active_map_url: cleaned })
+        .eq("id", roomId);
+      if (err) setError(err.message);
+    },
+    [roomId]
+  );
+
+  const addToken = useCallback(
+    async (input: {
+      label: string;
+      color: string;
+      x?: number;
+      y?: number;
+      radius?: number;
+    }) => {
+      if (!roomId) return;
+      const label = input.label.trim().toUpperCase();
+      if (!label) return;
+      const supabase = getSupabaseClient();
+      const { data, error: err } = await supabase
+        .from("tokens")
+        .insert({
+          room_id: roomId,
+          label,
+          color: input.color || "#33ff66",
+          x: input.x ?? 600,
+          y: input.y ?? 400,
+          radius: input.radius ?? 20,
+        })
+        .select()
+        .single();
+      if (err) {
+        setError(err.message);
+        return;
+      }
+      if (data) {
+        const created = data as TokenRow;
+        setTokens((prev) =>
+          prev.some((t) => t.id === created.id) ? prev : [...prev, created]
+        );
+      }
+    },
+    [roomId]
+  );
+
+  const moveToken = useCallback(
+    async (tokenId: string, x: number, y: number) => {
+      const rx = Math.round(x);
+      const ry = Math.round(y);
+      setTokens((prev) =>
+        prev.map((t) => (t.id === tokenId ? { ...t, x: rx, y: ry } : t))
+      );
+      const supabase = getSupabaseClient();
+      const { error: err } = await supabase
+        .from("tokens")
+        .update({ x: rx, y: ry })
+        .eq("id", tokenId);
+      if (err) setError(err.message);
+    },
+    []
+  );
+
+  const deleteToken = useCallback(async (tokenId: string) => {
+    setTokens((prev) => prev.filter((t) => t.id !== tokenId));
+    const supabase = getSupabaseClient();
+    const { error: err } = await supabase
+      .from("tokens")
+      .delete()
+      .eq("id", tokenId);
+    if (err) setError(err.message);
+  }, []);
+
+  const addFogBlock = useCallback(
+    async (input: { x: number; y: number; width: number; height: number }) => {
+      if (!roomId) return;
+      const width = Math.round(Math.abs(input.width));
+      const height = Math.round(Math.abs(input.height));
+      if (width < 12 || height < 12) return;
+      const supabase = getSupabaseClient();
+      const { data, error: err } = await supabase
+        .from("fog_blocks")
+        .insert({
+          room_id: roomId,
+          x: Math.round(input.x),
+          y: Math.round(input.y),
+          width,
+          height,
+          is_revealed: false,
+        })
+        .select()
+        .single();
+      if (err) {
+        setError(err.message);
+        return;
+      }
+      if (data) {
+        const created = data as FogBlockRow;
+        setFogBlocks((prev) =>
+          prev.some((f) => f.id === created.id) ? prev : [...prev, created]
+        );
+      }
+    },
+    [roomId]
+  );
+
+  const toggleFogBlock = useCallback(
+    async (fogId: string, isRevealed: boolean) => {
+      setFogBlocks((prev) =>
+        prev.map((f) =>
+          f.id === fogId ? { ...f, is_revealed: isRevealed } : f
+        )
+      );
+      const supabase = getSupabaseClient();
+      const { error: err } = await supabase
+        .from("fog_blocks")
+        .update({ is_revealed: isRevealed })
+        .eq("id", fogId);
+      if (err) setError(err.message);
+    },
+    []
+  );
+
+  const deleteFogBlock = useCallback(async (fogId: string) => {
+    setFogBlocks((prev) => prev.filter((f) => f.id !== fogId));
+    const supabase = getSupabaseClient();
+    const { error: err } = await supabase
+      .from("fog_blocks")
+      .delete()
+      .eq("id", fogId);
+    if (err) setError(err.message);
+  }, []);
+
+  const setAllFogRevealed = useCallback(
+    async (isRevealed: boolean) => {
+      if (!roomId) return;
+      setFogBlocks((prev) =>
+        prev.map((f) => ({ ...f, is_revealed: isRevealed }))
+      );
+      const supabase = getSupabaseClient();
+      const { error: err } = await supabase
+        .from("fog_blocks")
+        .update({ is_revealed: isRevealed })
+        .eq("room_id", roomId);
       if (err) setError(err.message);
     },
     [roomId]
@@ -578,17 +812,27 @@ export function useRoomSync(roomId: string | null) {
     crew,
     transmissions,
     queries,
+    tokens,
+    fogBlocks,
     loading,
     error,
     connectionState,
     lastSyncedAt,
     setAlertStatus,
     setCountdownEndAt,
+    setActiveMapUrl,
     setCrewStatus,
     sendTransmission,
     markTransmissionRead,
     submitQuery,
     resolveQuery,
+    addToken,
+    moveToken,
+    deleteToken,
+    addFogBlock,
+    toggleFogBlock,
+    deleteFogBlock,
+    setAllFogRevealed,
     manualResync,
   };
 }

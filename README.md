@@ -1,58 +1,59 @@
 # MOTHERSHIP // Ship Mainframe & Directives Terminal
 
-A retro-futuristic monochrome CRT companion app for **in-person** Mothership RPG sessions. Players use their phones as in-universe datapads (`/play`), while the Warden runs the station mainframe from a laptop behind the GM screen (`/warden`).
-
-## Features (Steps 1–3)
-- **Mobile-First Player Datapad (`/play`)**
-  - Compact status bar with Character Callsign, live Ship Alert badge (`NORMAL | AMBER | RED`), and Realtime connection indicator with automatic `visibilitychange` mobile sleep recovery.
-  - **`TERMINAL` Tab**: Send live queries to the ship mainframe (`AWAITING MAINFRAME RESPONSE...`) and read mainframe replies + shipwide broadcasts in a scrolling CRT log.
-  - **`DIRECTIVES` Tab**: Receive Warden-pushed secret directives and sanity whispers, rendered **blurred/redacted by default** with a tap-to-reveal privacy shield and a subtle pulsing amber unread badge.
-- **Desktop Warden Command Center (`/warden`)**
-  - Passcode-gated room access + scannable **QR Code / Invite** modal (`/play?room=XXXX`).
-  - **Live Crew Roster** with 1-click status toggles (`ACTIVE | COMPROMISED | MIA | KIA`).
-  - **Warden-in-the-Middle Terminal Inbox** with streaming **AI Draft** (BYOK), `+[REDACTED]` quick-insert, manual replies, and 1-click error macros.
-  - **Targeted Transmissions** (`ALL CREW` broadcast or single-player `DIRECTIVE` / `WHISPER`) with streaming AI Draft and live `UNREAD` -> `READ` tracking.
-  - **Ship Alert & Countdown Clock** + **Local Web Audio Soundboard** (GM laptop only).
-- **Warden-Only BYOK AI Proxy (`/api/ai-proxy`)**
-  - Stateless serverless streaming proxy with automatic provider detection (OpenCode Go, OpenCode Zen, DeepSeek, OpenAI, OpenRouter, Google Gemini, Groq, xAI) and a live model dropdown.
-  - Your AI API key is stored **only** in the Warden's browser `localStorage` and passed via request header—never stored in Supabase or exposed to `/play`.
+A retro-futuristic CRT-terminal companion web app built for **in-person** *Mothership RPG* sessions. Designed to run right alongside the official Mothership Companion App (no character sheets or dice rollers), it turns every player's phone into an in-universe datapad, the Warden's laptop into the station mainframe, and an optional spare monitor, TV, or tablet into the center-table deck display.
 
 ---
 
-## 1. Supabase Setup (Required Once)
+## Features
 
-1. Create a free project at [supabase.com](https://supabase.com).
-2. Open the **SQL Editor** in your Supabase dashboard, paste the contents of `supabase/migrations/001_initial_schema.sql`, and click **Run**.
-3. Go to **Project Settings -> API** (or **Connect**) and copy:
-   - **Project URL** (`NEXT_PUBLIC_SUPABASE_URL`)
-   - **Publishable / Anon Key** (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+### 1. Player Datapad (`/play`) — Mobile-First
+- **Instant Room Join**: Scan the Warden's QR code or enter a 4-letter Room Code—no accounts, passwords, or logins required.
+- **Live Status Bar**: Shows your Character Callsign, Role, Crew Status (`ACTIVE`, `COMPROMISED`, `MIA`, `KIA`), Ship Alert Condition (`NORMAL`, `AMBER`, `RED`), and live connection badge.
+- **`TERMINAL` Tab**: Type commands and queries to the ship or station mainframe (`AWAITING MAINFRAME RESPONSE...`) and read mainframe replies + shipwide broadcasts in a scrolling monochrome CRT log.
+- **`DIRECTIVES` Tab (Privacy Shield)**: Receive secret employer objectives, corporate orders, and sanity whispers pushed privately by the Warden. Every private message renders **blurred and redacted by default** with a tap-to-reveal toggle and a 1-tap `CONCEAL ALL` button so nearby players at the table cannot accidentally read your screen. Unread directives trigger a subtle pulsing amber badge—never a loud popup.
+- **Mobile Sleep Recovery**: Automatically re-fetches state and verifies its live connection whenever you wake your phone from sleep.
+
+### 2. Warden Command Center (`/warden`) — Desktop GM Screen
+- **Room Creation & QR Invite**: Create a room with a custom ship/station designation and simple Warden passcode. Open **QR / INVITE** to display a scannable QR code and 4-letter room code for players.
+- **Live Crew Roster**: See every connected player in real time and toggle their status (`ACTIVE | COMPROMISED | MIA | KIA`)—changes sync immediately to `/display` and `/play`.
+- **Warden-in-the-Middle Terminal Inbox**: Every player terminal query lands in your inbox in real time. Respond by:
+  - Clicking **AI DRAFT** to stream an in-universe mainframe reply using your hidden Scenario System Prompt, editing or inserting `+[REDACTED]`, then clicking **PUSH REPLY**.
+  - Typing a manual reply directly.
+  - Firing **1-click error macros** (`ERR 403: CLEARANCE REVOKED`, `SIGNAL CORRUPTED`, `CONNECTION TERMINATED`, `OVERRIDE REQUIRED`).
+- **Targeted Transmissions**: Push `BROADCAST` (all crew), `DIRECTIVE` (eyes-only corporate order), or `WHISPER` (sanity/horror cue) to any specific player—with streaming **AI DRAFT** and live `UNREAD` -> `READ` status tracking when the player reveals it.
+- **BYOK AI Settings (Warden-Only)**: Paste your own API key (OpenCode Go, OpenCode Zen, DeepSeek, OpenAI, OpenRouter, Google Gemini, Groq, or xAI), click **DETECT** to auto-identify your provider and populate the live model dropdown, and enter your hidden Scenario System Prompt. Your API key is stored **only** in your browser's `localStorage` and never saved to the database or exposed to players.
+- **Tactical Deck Plan & Fog-of-War**: Paste any external `https://` deck map image URL (or use the built-in retro wireframe ship schematic), spawn and drag color-coded circular tokens, draw rectangular Fog-of-War blocks, and click any block to reveal or re-conceal it live on `/display`.
+- **Alert, Countdown & Local Soundboard**: Toggle Ship Alert (`NORMAL | AMBER | RED`), run a synced countdown clock (`05:00` / `15:00`), and trigger local retro CRT beeps, comms pings, airlock hisses, and klaxon alarms directly through your laptop speaker (never played on players' phones).
+
+### 3. Center-Table Display (`/display`) — Optional Shared Screen
+- **Read-Only Tactical Map**: Pannable, zoomable deck plan synced in real time with the Warden's tokens and Fog-of-War blocks (tokens inside unrevealed fog remain completely hidden from players).
+- **Large Countdown Overlay**: Displays a prominent critical countdown timer whenever active.
+- **Crew Biometrics Sidebar**: Live `ACTIVE / COMPROMISED / MIA / KIA` roster plus a ticker for the latest shipwide broadcast.
+- **Red Alert Mode**: Full-screen pulsing crimson perimeter flash and emergency banner when the Warden triggers `RED` alert.
 
 ---
 
-## 2. Local Development
+## How to Use at the Table
 
-```bash
-npm install
-cp .env.local.example .env.local
-# Edit .env.local with your Supabase URL and key
-npm run dev
-```
+### For the Warden (GM)
+1. Open the app URL on your laptop and select the **WARDEN ACCESS** tab.
+2. Enter your **Ship or Station Designation** (e.g., `USCSS HARBINGER // DECK B`) and choose a simple **Warden Passcode**, then click **INITIALIZE MAINFRAME ROOM**.
+3. Click **QR / INVITE** in the top bar and hold up or share the QR code (or read out the 4-letter Room Code) so players can join on their phones.
+4. *(Optional — AI Drafting)* Click **AI SETTINGS**, paste your AI API key, click **DETECT**, choose a model from the dropdown, customize your **Scenario System Prompt** with your module's secrets, and click **SAVE LOCAL SETTINGS**.
+5. *(Optional — Table Screen)* Click **/DISPLAY** in the top bar (or open `/display` on a spare monitor/tablet and enter the 4-letter Room Code) to put the live deck plan, crew biometrics, and alerts in the center of the table.
+6. Run the session: answer incoming player queries in the **Mainframe Terminal Inbox**, push secret **Directives** or **Whispers** to individual players, move tokens and click-to-reveal **Fog-of-War** blocks as the crew explores, and trigger alerts or soundboard cues as tension rises.
 
-Open `http://localhost:3000` to create a room as the Warden or join as Crew.
+### For Players
+1. Scan the Warden's QR code with your phone camera (or open the app URL and enter the 4-letter Room Code).
+2. Enter your **Player Name**, **Character Callsign**, and **Crew Class**, then tap **CONNECT DATAPAD**.
+3. Use the **TERMINAL** tab to query the ship mainframe and read public shipwide broadcasts.
+4. Watch the **DIRECTIVES** tab for a pulsing amber badge—tap a redacted card to reveal your private orders, and tap **CONCEAL DIRECTIVE** (or **CONCEAL ALL**) when finished.
 
 ---
 
-## 3. Deploying to Vercel
+## Optional: Self-Hosting (Developers)
 
-1. Push this repository to **GitHub**.
-2. Log in to [vercel.com](https://vercel.com) and click **Add New... -> Project**.
-3. Import your GitHub repository (Vercel automatically detects **Next.js**—leave Build Command, Output Directory, and Install Command at their defaults).
-4. Expand **Environment Variables** and add your two Supabase keys:
-   - `NEXT_PUBLIC_SUPABASE_URL` = your Supabase Project URL
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = your Supabase publishable (or anon) key
-   > **Note:** Do **not** add your DeepSeek / OpenCode AI API key to Vercel Environment Variables. The Warden enters it directly inside `/warden -> AI SETTINGS` so it stays in browser `localStorage` only.
-5. Click **Deploy**.
-6. Once deployed, open your live `https://<your-app>.vercel.app` URL:
-   - Create a room as the Warden on your laptop.
-   - Click **QR / INVITE** in `/warden` and scan the QR code with your phone to test `/play` live over HTTPS.
-   - Open **AI SETTINGS** in `/warden`, paste your AI key, click **DETECT**, pick a model, and test **AI DRAFT**.
+If you want to host your own private instance on Supabase + Vercel:
+1. Create a free [Supabase](https://supabase.com) project and run `supabase/migrations/001_initial_schema.sql` in the SQL Editor.
+2. Fork or clone this repository, import it into [Vercel](https://vercel.com), and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`) in Project Environment Variables.
+3. For local dev, copy `.env.local.example` to `.env.local`, fill in those two keys, and run `npm install && npm run dev`.

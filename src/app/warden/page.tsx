@@ -22,6 +22,7 @@ import {
 import { AlertBadge } from "@/components/AlertBadge";
 import { ConnectionPill } from "@/components/ConnectionPill";
 import { RoomQrModal } from "@/components/RoomQrModal";
+import { WardenMapPanel } from "@/components/WardenMapPanel";
 import { WardenSettingsModal } from "@/components/WardenSettingsModal";
 import { playWardenSound } from "@/lib/local-audio";
 import {
@@ -115,14 +116,24 @@ export default function WardenPage() {
     crew,
     transmissions,
     queries,
+    tokens,
+    fogBlocks,
     loading,
     error,
     connectionState,
     setAlertStatus,
     setCountdownEndAt,
+    setActiveMapUrl,
     setCrewStatus,
     sendTransmission,
     resolveQuery,
+    addToken,
+    moveToken,
+    deleteToken,
+    addFogBlock,
+    toggleFogBlock,
+    deleteFogBlock,
+    setAllFogRevealed,
     manualResync,
   } = useRoomSync(session?.roomId ?? null);
 
@@ -545,6 +556,15 @@ export default function WardenPage() {
               className="crt-btn min-h-[36px] px-2.5 border border-[#33ff66]/45 bg-[#0a0c0a] text-xs font-semibold tracking-wider uppercase hover:border-[#33ff66] hover:bg-[#33ff66]/10 inline-flex items-center gap-1.5"
             >
               /PLAY
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+
+            <Link
+              href={`/display?room=${session.roomId}`}
+              target="_blank"
+              className="crt-btn min-h-[36px] px-2.5 border border-[#33ff66]/45 bg-[#0a0c0a] text-xs font-semibold tracking-wider uppercase hover:border-[#33ff66] hover:bg-[#33ff66]/10 inline-flex items-center gap-1.5"
+            >
+              /DISPLAY
               <ExternalLink className="w-3.5 h-3.5" />
             </Link>
 
@@ -1157,6 +1177,24 @@ export default function WardenPage() {
           </div>
         </section>
       </main>
+
+      {/* Tactical Deck Plan & Fog-of-War Manager */}
+      <div className="max-w-[1600px] w-full mx-auto px-4 pb-6">
+        <WardenMapPanel
+          roomId={session.roomId}
+          activeMapUrl={room?.active_map_url ?? null}
+          tokens={tokens}
+          fogBlocks={fogBlocks}
+          onSetMapUrl={setActiveMapUrl}
+          onAddToken={addToken}
+          onMoveToken={moveToken}
+          onDeleteToken={deleteToken}
+          onAddFogBlock={addFogBlock}
+          onToggleFogBlock={toggleFogBlock}
+          onDeleteFogBlock={deleteFogBlock}
+          onSetAllFogRevealed={setAllFogRevealed}
+        />
+      </div>
 
       <RoomQrModal
         roomId={session.roomId}

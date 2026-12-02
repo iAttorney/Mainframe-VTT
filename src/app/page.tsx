@@ -453,14 +453,18 @@ export default function LobbyPage() {
           </form>
         )}
 
-        <div className="border-t border-[#33ff66]/20 pt-3 flex items-center justify-between gap-3 text-[11px] text-[#33ff66]/50">
+        <div className="border-t border-[#33ff66]/20 pt-3 flex items-center justify-between gap-3 text-[11px] text-[#33ff66]/70">
           <span className="flex items-center gap-2 uppercase tracking-wider">
             <Monitor className="w-3.5 h-3.5 shrink-0" />
-            /DISPLAY TABLE VIEW
+            CENTER-TABLE DISPLAY SCREEN
           </span>
-          <span className="text-[10px] uppercase tracking-widest border border-[#33ff66]/25 px-2 py-0.5">
-            STEP 4
-          </span>
+          <Link
+            href="/display"
+            className="crt-btn text-[10px] font-bold uppercase tracking-widest border border-[#33ff66]/50 bg-[#33ff66]/10 px-2.5 py-1 text-[#33ff66] hover:bg-[#33ff66]/20 inline-flex items-center gap-1"
+          >
+            OPEN /DISPLAY
+            <ArrowRight className="w-3 h-3" />
+          </Link>
         </div>
       </div>
     </main>
