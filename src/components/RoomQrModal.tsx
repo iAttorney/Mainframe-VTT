@@ -53,14 +53,14 @@ export function RoomQrModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="qr-modal-title"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#0a0c0a]/85 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-crt-bg/85 backdrop-blur-xs p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm crt-panel border-[#33ff66]/60 bg-[#0e130e] p-5 space-y-4"
+        className="w-full max-w-sm crt-panel border-crt-primary/60 bg-crt-surface p-5 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#33ff66]/30 pb-2.5">
+        <div className="flex items-center justify-between border-b border-crt-primary/30 pb-2.5">
           <h2
             id="qr-modal-title"
             className="text-xs font-bold tracking-[0.18em] uppercase flex items-center gap-2 crt-glow"
@@ -72,27 +72,27 @@ export function RoomQrModal({
             type="button"
             onClick={onClose}
             aria-label="Close QR modal"
-            className="crt-btn p-1 border border-[#33ff66]/35 hover:border-[#33ff66] text-[#33ff66]"
+            className="crt-btn p-1 border border-crt-primary/35 hover:border-crt-primary text-crt-primary"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="text-center space-y-1">
-          <div className="text-[10px] tracking-[0.2em] uppercase text-[#33ff66]/65">
+          <div className="text-[10px] tracking-[0.2em] uppercase text-crt-primary/65">
             {shipName}
           </div>
           <div className="text-3xl font-bold tracking-[0.35em] text-[#ffb000] crt-glow-amber tabular-nums pl-2">
             {roomId}
           </div>
-          <p className="text-[11px] text-[#33ff66]/70">
+          <p className="text-[11px] text-crt-primary/70">
             Scan with phone camera to open /play pre-filled with this room.
           </p>
         </div>
 
         {/* High-contrast QR block for reliable mobile camera scanning */}
         <div className="flex justify-center">
-          <div className="bg-[#e8ffe8] p-3.5 border-2 border-[#33ff66]">
+          <div className="bg-[#e8ffe8] p-3.5 border-2 border-crt-primary">
             {joinUrl ? (
               <QRCodeSVG
                 value={joinUrl}
@@ -102,7 +102,7 @@ export function RoomQrModal({
                 level="M"
               />
             ) : (
-              <div className="w-[208px] h-[208px] flex items-center justify-center text-xs text-[#0a0c0a]">
+              <div className="w-[208px] h-[208px] flex items-center justify-center text-xs text-crt-bg">
                 GENERATING...
               </div>
             )}
@@ -110,13 +110,13 @@ export function RoomQrModal({
         </div>
 
         <div className="space-y-2">
-          <div className="border border-[#33ff66]/30 bg-[#0a0c0a] px-2.5 py-2 text-[11px] text-[#33ff66]/85 break-all">
+          <div className="border border-crt-primary/30 bg-crt-bg px-2.5 py-2 text-[11px] text-crt-primary/85 break-all">
             {joinUrl}
           </div>
           <button
             type="button"
             onClick={handleCopy}
-            className="crt-btn w-full min-h-[40px] border border-[#33ff66] bg-[#33ff66]/15 text-xs font-bold tracking-[0.16em] uppercase hover:bg-[#33ff66]/25 flex items-center justify-center gap-2"
+            className="crt-btn w-full min-h-[40px] border border-crt-primary bg-crt-primary/15 text-xs font-bold tracking-[0.16em] uppercase hover:bg-crt-primary/25 flex items-center justify-center gap-2"
           >
             {copied ? (
               <>

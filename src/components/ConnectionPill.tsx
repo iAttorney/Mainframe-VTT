@@ -15,7 +15,7 @@ export function ConnectionPill({ state, onResync }: ConnectionPillProps) {
   const colorClasses = isError
     ? "border-[#ff3333]/65 bg-[#ff3333]/12 text-[#ff3333]"
     : isLive
-      ? "border-[#33ff66]/45 bg-[#33ff66]/10 text-[#33ff66]"
+      ? "border-crt-primary/45 bg-crt-primary/10 text-crt-primary"
       : "border-[#ffb000]/60 bg-[#ffb000]/12 text-[#ffb000]";
 
   const label =
@@ -41,7 +41,7 @@ export function ConnectionPill({ state, onResync }: ConnectionPillProps) {
           isError
             ? "bg-[#ff3333]"
             : isLive
-              ? "bg-[#33ff66]"
+              ? "bg-crt-primary"
               : "bg-[#ffb000] animate-crt-pulse"
         }`}
         aria-hidden="true"

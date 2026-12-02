@@ -12,6 +12,8 @@ create table if not exists public.rooms (
   active_map_url text,
   alert_status text not null default 'NORMAL'
     check (alert_status in ('NORMAL', 'AMBER', 'RED')),
+  theme text not null default 'GREEN'
+    check (theme in ('GREEN', 'YELLOW', 'PURPLE', 'BLUE', 'RED')),
   countdown_end_at timestamptz,
   created_at timestamptz not null default now()
 );

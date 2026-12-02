@@ -1,3 +1,5 @@
+import type { CrtTheme } from "@/lib/themes";
+
 export type AlertStatus = "NORMAL" | "AMBER" | "RED";
 
 export type CrewStatus = "ACTIVE" | "COMPROMISED" | "MIA" | "KIA";
@@ -12,6 +14,7 @@ export interface RoomRow {
   ship_name: string;
   active_map_url: string | null;
   alert_status: AlertStatus;
+  theme?: CrtTheme;
   countdown_end_at: string | null;
   created_at: string;
 }

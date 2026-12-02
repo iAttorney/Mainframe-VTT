@@ -21,7 +21,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body className="min-h-dvh bg-[#0a0c0a] text-[#33ff66] font-mono antialiased overflow-x-hidden">
+      <body className="min-h-dvh bg-crt-bg text-crt-primary font-mono antialiased overflow-x-hidden">
         <div className="crt-scanlines" aria-hidden="true" />
         {children}
       </body>

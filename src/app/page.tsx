@@ -25,6 +25,11 @@ import {
   joinRoomAsCrew,
   verifyWardenRoom,
 } from "@/lib/use-room-sync";
+import {
+  applyDocumentTheme,
+  CRT_THEME_LIST,
+  type CrtTheme,
+} from "@/lib/themes";
 import { CREW_ROLES } from "@/types/mainframe";
 
 type LobbyTab = "CREW" | "WARDEN";
@@ -46,6 +51,7 @@ export default function LobbyPage() {
 
   // Warden create / resume form
   const [shipName, setShipName] = useState("USCSS HARBINGER // DECK B");
+  const [wardenTheme, setWardenTheme] = useState<CrtTheme>("GREEN");
   const [wardenRoomCode, setWardenRoomCode] = useState("");
   const [wardenPasscode, setWardenPasscode] = useState("");
 
@@ -93,6 +99,7 @@ export default function LobbyPage() {
       const { room, error } = await createRoom({
         shipName,
         wardenPasscode,
+        theme: wardenTheme,
       });
       setSubmitting(false);
       if (error || !room) {
@@ -124,18 +131,18 @@ export default function LobbyPage() {
   };
 
   return (
-    <main className="min-h-dvh flex items-center justify-center p-4 bg-[#0a0c0a]">
+    <main className="min-h-dvh flex items-center justify-center p-4 bg-crt-bg">
       <div className="w-full max-w-xl crt-panel p-5 sm:p-7 space-y-5">
         {/* Header */}
-        <header className="border-b border-[#33ff66]/30 pb-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] tracking-[0.2em] text-[#33ff66]/65 uppercase">
+        <header className="border-b border-crt-primary/30 pb-4 space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] tracking-[0.2em] text-crt-primary/65 uppercase">
             <span>MOTHERSHIP // OS v0.2</span>
             <span>SUPABASE REALTIME</span>
           </div>
           <h1 className="text-lg sm:text-2xl font-bold tracking-[0.12em] uppercase crt-glow">
             SHIP MAINFRAME &amp; DIRECTIVES TERMINAL
           </h1>
-          <p className="text-xs leading-relaxed text-[#33ff66]/70">
+          <p className="text-xs leading-relaxed text-crt-primary/70">
             Create a station mainframe room behind the GM screen, or join your
             crew with a 4-letter room code.
           </p>
@@ -162,19 +169,19 @@ export default function LobbyPage() {
 
         {/* Quick Resume Active Session Strip */}
         {(savedCrew || savedWarden) && (
-          <div className="border border-[#33ff66]/30 bg-[#0a0c0a] p-3 space-y-2">
-            <div className="text-[10px] tracking-[0.18em] uppercase text-[#33ff66]/60">
+          <div className="border border-crt-primary/30 bg-crt-bg p-3 space-y-2">
+            <div className="text-[10px] tracking-[0.18em] uppercase text-crt-primary/60">
               SAVED LOCAL UPLINKS
             </div>
             <div className="flex flex-wrap gap-2">
               {savedCrew && (
                 <Link
                   href="/play"
-                  className="crt-btn flex-1 min-w-[200px] min-h-[40px] px-3 border border-[#33ff66]/55 bg-[#33ff66]/10 hover:bg-[#33ff66]/20 flex items-center justify-between gap-2 text-xs"
+                  className="crt-btn flex-1 min-w-[200px] min-h-[40px] px-3 border border-crt-primary/55 bg-crt-primary/10 hover:bg-crt-primary/20 flex items-center justify-between gap-2 text-xs"
                 >
                   <span className="truncate">
                     <strong className="uppercase">{savedCrew.charName}</strong>{" "}
-                    <span className="text-[#33ff66]/65">
+                    <span className="text-crt-primary/65">
                       ({savedCrew.roomId})
                     </span>
                   </span>
@@ -198,17 +205,17 @@ export default function LobbyPage() {
         )}
 
         {/* Mode Switcher */}
-        <div className="grid grid-cols-2 border border-[#33ff66]/35">
+        <div className="grid grid-cols-2 border border-crt-primary/35">
           <button
             type="button"
             onClick={() => {
               setActiveTab("CREW");
               setFormError(null);
             }}
-            className={`crt-btn min-h-[46px] flex items-center justify-center gap-2 text-xs font-bold tracking-[0.14em] uppercase border-r border-[#33ff66]/30 ${
+            className={`crt-btn min-h-[46px] flex items-center justify-center gap-2 text-xs font-bold tracking-[0.14em] uppercase border-r border-crt-primary/30 ${
               activeTab === "CREW"
-                ? "bg-[#33ff66]/16 text-[#33ff66] crt-glow"
-                : "text-[#33ff66]/55 hover:text-[#33ff66]/85"
+                ? "bg-crt-primary/16 text-crt-primary crt-glow"
+                : "text-crt-primary/55 hover:text-crt-primary/85"
             }`}
           >
             <Smartphone className="w-4 h-4" />
@@ -223,7 +230,7 @@ export default function LobbyPage() {
             className={`crt-btn min-h-[46px] flex items-center justify-center gap-2 text-xs font-bold tracking-[0.14em] uppercase ${
               activeTab === "WARDEN"
                 ? "bg-[#ffb000]/16 text-[#ffb000] crt-glow-amber"
-                : "text-[#33ff66]/55 hover:text-[#33ff66]/85"
+                : "text-crt-primary/55 hover:text-crt-primary/85"
             }`}
           >
             <Shield className="w-4 h-4" />
@@ -248,7 +255,7 @@ export default function LobbyPage() {
               <div className="space-y-1">
                 <label
                   htmlFor="lobby-room-code"
-                  className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+                  className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
                 >
                   4-LETTER ROOM CODE
                 </label>
@@ -263,14 +270,14 @@ export default function LobbyPage() {
                   }
                   placeholder="E.G. YP14"
                   autoComplete="off"
-                  className="w-full min-h-[44px] border border-[#33ff66]/45 bg-[#0a0c0a] px-3 text-base font-bold tracking-[0.28em] text-[#33ff66] uppercase placeholder:text-[#33ff66]/30 placeholder:tracking-normal focus:border-[#33ff66] focus:outline-none"
+                  className="w-full min-h-[44px] border border-crt-primary/45 bg-crt-bg px-3 text-base font-bold tracking-[0.28em] text-crt-primary uppercase placeholder:text-crt-primary/30 placeholder:tracking-normal focus:border-crt-primary focus:outline-none"
                 />
               </div>
 
               <div className="space-y-1">
                 <label
                   htmlFor="lobby-player-name"
-                  className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+                  className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
                 >
                   PLAYER NAME
                 </label>
@@ -281,7 +288,7 @@ export default function LobbyPage() {
                   value={playerName}
                   onChange={(e) => setPlayerName(e.target.value)}
                   placeholder="YOUR REAL NAME"
-                  className="w-full min-h-[44px] border border-[#33ff66]/45 bg-[#0a0c0a] px-3 text-sm text-[#33ff66] placeholder:text-[#33ff66]/30 focus:border-[#33ff66] focus:outline-none"
+                  className="w-full min-h-[44px] border border-crt-primary/45 bg-crt-bg px-3 text-sm text-crt-primary placeholder:text-crt-primary/30 focus:border-crt-primary focus:outline-none"
                 />
               </div>
             </div>
@@ -289,7 +296,7 @@ export default function LobbyPage() {
             <div className="space-y-1">
               <label
                 htmlFor="lobby-char-name"
-                className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+                className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
               >
                 CHARACTER CALLSIGN / NAME
               </label>
@@ -300,14 +307,14 @@ export default function LobbyPage() {
                 value={charName}
                 onChange={(e) => setCharName(e.target.value)}
                 placeholder="E.G. VASQUEZ, M."
-                className="w-full min-h-[44px] border border-[#33ff66]/45 bg-[#0a0c0a] px-3 text-sm text-[#33ff66] uppercase placeholder:text-[#33ff66]/30 focus:border-[#33ff66] focus:outline-none"
+                className="w-full min-h-[44px] border border-crt-primary/45 bg-crt-bg px-3 text-sm text-crt-primary uppercase placeholder:text-crt-primary/30 focus:border-crt-primary focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="lobby-role-title"
-                className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+                className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
               >
                 CREW CLASS / ROLE
               </label>
@@ -319,8 +326,8 @@ export default function LobbyPage() {
                     onClick={() => setRoleTitle(role)}
                     className={`crt-btn min-h-[38px] border text-[11px] font-bold tracking-wider uppercase ${
                       roleTitle === role
-                        ? "border-[#33ff66] bg-[#33ff66]/18 text-[#33ff66]"
-                        : "border-[#33ff66]/25 text-[#33ff66]/60 hover:border-[#33ff66]/60"
+                        ? "border-crt-primary bg-crt-primary/18 text-crt-primary"
+                        : "border-crt-primary/25 text-crt-primary/60 hover:border-crt-primary/60"
                     }`}
                   >
                     {role}
@@ -333,14 +340,14 @@ export default function LobbyPage() {
                 value={roleTitle}
                 onChange={(e) => setRoleTitle(e.target.value)}
                 placeholder="OR ENTER CUSTOM ROLE"
-                className="w-full min-h-[38px] border border-[#33ff66]/30 bg-[#0a0c0a] px-3 text-xs text-[#33ff66] uppercase placeholder:text-[#33ff66]/30 focus:border-[#33ff66] focus:outline-none"
+                className="w-full min-h-[38px] border border-crt-primary/30 bg-crt-bg px-3 text-xs text-crt-primary uppercase placeholder:text-crt-primary/30 focus:border-crt-primary focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting || !isSupabaseConfigured}
-              className="crt-btn w-full min-h-[46px] border border-[#33ff66] bg-[#33ff66]/18 text-xs font-bold tracking-[0.18em] uppercase hover:bg-[#33ff66]/28 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="crt-btn w-full min-h-[46px] border border-crt-primary bg-crt-primary/18 text-xs font-bold tracking-[0.18em] uppercase hover:bg-crt-primary/28 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {submitting ? "ESTABLISHING UPLINK..." : "CONNECT DATAPAD"}
             </button>
@@ -358,7 +365,7 @@ export default function LobbyPage() {
                 className={`crt-btn min-h-[38px] border text-[11px] font-bold tracking-wider uppercase ${
                   wardenMode === "CREATE"
                     ? "border-[#ffb000] bg-[#ffb000]/16 text-[#ffb000]"
-                    : "border-[#33ff66]/25 text-[#33ff66]/60 hover:border-[#33ff66]/55"
+                    : "border-crt-primary/25 text-crt-primary/60 hover:border-crt-primary/55"
                 }`}
               >
                 CREATE NEW ROOM
@@ -372,7 +379,7 @@ export default function LobbyPage() {
                 className={`crt-btn min-h-[38px] border text-[11px] font-bold tracking-wider uppercase ${
                   wardenMode === "RESUME"
                     ? "border-[#ffb000] bg-[#ffb000]/16 text-[#ffb000]"
-                    : "border-[#33ff66]/25 text-[#33ff66]/60 hover:border-[#33ff66]/55"
+                    : "border-crt-primary/25 text-crt-primary/60 hover:border-crt-primary/55"
                 }`}
               >
                 RESUME EXISTING ROOM
@@ -380,28 +387,63 @@ export default function LobbyPage() {
             </div>
 
             {wardenMode === "CREATE" ? (
-              <div className="space-y-1">
-                <label
-                  htmlFor="warden-ship-name"
-                  className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
-                >
-                  SHIP OR STATION DESIGNATION
-                </label>
-                <input
-                  id="warden-ship-name"
-                  type="text"
-                  required
-                  value={shipName}
-                  onChange={(e) => setShipName(e.target.value)}
-                  placeholder="E.G. USCSS HARBINGER // DECK B"
-                  className="w-full min-h-[44px] border border-[#ffb000]/50 bg-[#0a0c0a] px-3 text-sm text-[#33ff66] uppercase placeholder:text-[#33ff66]/30 focus:border-[#ffb000] focus:outline-none"
-                />
-              </div>
+              <>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="warden-ship-name"
+                    className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
+                  >
+                    SHIP OR STATION DESIGNATION
+                  </label>
+                  <input
+                    id="warden-ship-name"
+                    type="text"
+                    required
+                    value={shipName}
+                    onChange={(e) => setShipName(e.target.value)}
+                    placeholder="E.G. USCSS HARBINGER // DECK B"
+                    className="w-full min-h-[44px] border border-[#ffb000]/50 bg-crt-bg px-3 text-sm text-crt-primary uppercase placeholder:text-crt-primary/30 focus:border-[#ffb000] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[10px] tracking-widest uppercase text-crt-primary/75">
+                    SESSION CRT PHOSPHOR THEME (WARDEN ONLY)
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {CRT_THEME_LIST.map((t) => {
+                      const active = wardenTheme === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => {
+                            setWardenTheme(t.id);
+                            applyDocumentTheme(t.id);
+                          }}
+                          className={`crt-btn min-h-[38px] px-1.5 border text-[10px] font-bold tracking-wider uppercase flex flex-col items-center justify-center gap-1 ${
+                            active
+                              ? "border-white bg-crt-primary/18 text-crt-primary"
+                              : "border-crt-primary/25 text-crt-primary/65 hover:border-crt-primary/70"
+                          }`}
+                        >
+                          <span
+                            className="w-3.5 h-2"
+                            style={{ backgroundColor: t.swatch }}
+                            aria-hidden="true"
+                          />
+                          <span>{t.id}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
             ) : (
               <div className="space-y-1">
                 <label
                   htmlFor="warden-room-code"
-                  className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+                  className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
                 >
                   EXISTING 4-LETTER ROOM CODE
                 </label>
@@ -416,7 +458,7 @@ export default function LobbyPage() {
                   }
                   placeholder="E.G. YP14"
                   autoComplete="off"
-                  className="w-full min-h-[44px] border border-[#ffb000]/50 bg-[#0a0c0a] px-3 text-base font-bold tracking-[0.28em] text-[#ffb000] uppercase placeholder:text-[#33ff66]/30 placeholder:tracking-normal focus:border-[#ffb000] focus:outline-none"
+                  className="w-full min-h-[44px] border border-[#ffb000]/50 bg-crt-bg px-3 text-base font-bold tracking-[0.28em] text-[#ffb000] uppercase placeholder:text-crt-primary/30 placeholder:tracking-normal focus:border-[#ffb000] focus:outline-none"
                 />
               </div>
             )}
@@ -424,7 +466,7 @@ export default function LobbyPage() {
             <div className="space-y-1">
               <label
                 htmlFor="warden-passcode"
-                className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+                className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
               >
                 WARDEN PASSCODE
               </label>
@@ -435,7 +477,7 @@ export default function LobbyPage() {
                 value={wardenPasscode}
                 onChange={(e) => setWardenPasscode(e.target.value)}
                 placeholder="SIMPLE PASSCODE TO GATE /WARDEN"
-                className="w-full min-h-[44px] border border-[#ffb000]/50 bg-[#0a0c0a] px-3 text-sm text-[#33ff66] placeholder:text-[#33ff66]/30 focus:border-[#ffb000] focus:outline-none"
+                className="w-full min-h-[44px] border border-[#ffb000]/50 bg-crt-bg px-3 text-sm text-crt-primary placeholder:text-crt-primary/30 focus:border-[#ffb000] focus:outline-none"
               />
             </div>
 
@@ -453,14 +495,14 @@ export default function LobbyPage() {
           </form>
         )}
 
-        <div className="border-t border-[#33ff66]/20 pt-3 flex items-center justify-between gap-3 text-[11px] text-[#33ff66]/70">
+        <div className="border-t border-crt-primary/20 pt-3 flex items-center justify-between gap-3 text-[11px] text-crt-primary/70">
           <span className="flex items-center gap-2 uppercase tracking-wider">
             <Monitor className="w-3.5 h-3.5 shrink-0" />
             CENTER-TABLE DISPLAY SCREEN
           </span>
           <Link
             href="/display"
-            className="crt-btn text-[10px] font-bold uppercase tracking-widest border border-[#33ff66]/50 bg-[#33ff66]/10 px-2.5 py-1 text-[#33ff66] hover:bg-[#33ff66]/20 inline-flex items-center gap-1"
+            className="crt-btn text-[10px] font-bold uppercase tracking-widest border border-crt-primary/50 bg-crt-primary/10 px-2.5 py-1 text-crt-primary hover:bg-crt-primary/20 inline-flex items-center gap-1"
           >
             OPEN /DISPLAY
             <ArrowRight className="w-3 h-3" />

@@ -226,7 +226,7 @@ function PlayDatapadInner() {
 
   if (!sessionLoaded) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-[#0a0c0a] text-xs uppercase tracking-widest text-[#33ff66]/70">
+      <div className="min-h-dvh flex items-center justify-center bg-crt-bg text-xs uppercase tracking-widest text-crt-primary/70">
         INITIALIZING DATAPAD...
       </div>
     );
@@ -235,12 +235,12 @@ function PlayDatapadInner() {
   // Quick-join view when not connected (ideal for QR code scan on phones)
   if (!session) {
     return (
-      <div className="min-h-dvh w-full bg-[#0a0c0a] flex items-center justify-center p-4">
+      <div className="min-h-dvh w-full bg-crt-bg flex items-center justify-center p-4">
         <div className="w-full max-w-md crt-panel p-5 space-y-4">
-          <header className="border-b border-[#33ff66]/30 pb-3 space-y-1">
-            <div className="flex items-center justify-between text-[10px] tracking-[0.2em] text-[#33ff66]/65 uppercase">
+          <header className="border-b border-crt-primary/30 pb-3 space-y-1">
+            <div className="flex items-center justify-between text-[10px] tracking-[0.2em] text-crt-primary/65 uppercase">
               <span>CREW DATAPAD // UPLINK</span>
-              <Link href="/" className="hover:text-[#33ff66] underline">
+              <Link href="/" className="hover:text-crt-primary underline">
                 LOBBY
               </Link>
             </div>
@@ -269,7 +269,7 @@ function PlayDatapadInner() {
             <div className="space-y-1">
               <label
                 htmlFor="play-join-room"
-                className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+                className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
               >
                 4-LETTER ROOM CODE
               </label>
@@ -284,14 +284,14 @@ function PlayDatapadInner() {
                 }
                 placeholder="E.G. YP14"
                 autoComplete="off"
-                className="w-full min-h-[44px] border border-[#33ff66]/45 bg-[#0a0c0a] px-3 text-base font-bold tracking-[0.28em] text-[#33ff66] uppercase placeholder:text-[#33ff66]/30 placeholder:tracking-normal focus:border-[#33ff66] focus:outline-none"
+                className="w-full min-h-[44px] border border-crt-primary/45 bg-crt-bg px-3 text-base font-bold tracking-[0.28em] text-crt-primary uppercase placeholder:text-crt-primary/30 placeholder:tracking-normal focus:border-crt-primary focus:outline-none"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="play-join-player"
-                className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+                className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
               >
                 PLAYER NAME
               </label>
@@ -302,14 +302,14 @@ function PlayDatapadInner() {
                 value={playerName}
                 onChange={(e) => setPlayerName(e.target.value)}
                 placeholder="YOUR NAME"
-                className="w-full min-h-[44px] border border-[#33ff66]/45 bg-[#0a0c0a] px-3 text-sm text-[#33ff66] placeholder:text-[#33ff66]/30 focus:border-[#33ff66] focus:outline-none"
+                className="w-full min-h-[44px] border border-crt-primary/45 bg-crt-bg px-3 text-sm text-crt-primary placeholder:text-crt-primary/30 focus:border-crt-primary focus:outline-none"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="play-join-char"
-                className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+                className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
               >
                 CHARACTER CALLSIGN
               </label>
@@ -320,12 +320,12 @@ function PlayDatapadInner() {
                 value={charName}
                 onChange={(e) => setCharName(e.target.value)}
                 placeholder="E.G. VASQUEZ, M."
-                className="w-full min-h-[44px] border border-[#33ff66]/45 bg-[#0a0c0a] px-3 text-sm text-[#33ff66] uppercase placeholder:text-[#33ff66]/30 focus:border-[#33ff66] focus:outline-none"
+                className="w-full min-h-[44px] border border-crt-primary/45 bg-crt-bg px-3 text-sm text-crt-primary uppercase placeholder:text-crt-primary/30 focus:border-crt-primary focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[10px] tracking-widest uppercase text-[#33ff66]/75">
+              <div className="text-[10px] tracking-widest uppercase text-crt-primary/75">
                 CREW ROLE
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -336,8 +336,8 @@ function PlayDatapadInner() {
                     onClick={() => setRoleTitle(role)}
                     className={`crt-btn min-h-[40px] border text-[11px] font-bold tracking-wider uppercase ${
                       roleTitle === role
-                        ? "border-[#33ff66] bg-[#33ff66]/18 text-[#33ff66]"
-                        : "border-[#33ff66]/25 text-[#33ff66]/60"
+                        ? "border-crt-primary bg-crt-primary/18 text-crt-primary"
+                        : "border-crt-primary/25 text-crt-primary/60"
                     }`}
                   >
                     {role}
@@ -349,7 +349,7 @@ function PlayDatapadInner() {
             <button
               type="submit"
               disabled={joining || !isSupabaseConfigured}
-              className="crt-btn w-full min-h-[46px] border border-[#33ff66] bg-[#33ff66]/18 text-xs font-bold tracking-[0.18em] uppercase hover:bg-[#33ff66]/28 disabled:opacity-40"
+              className="crt-btn w-full min-h-[46px] border border-crt-primary bg-crt-primary/18 text-xs font-bold tracking-[0.18em] uppercase hover:bg-crt-primary/28 disabled:opacity-40"
             >
               {joining ? "ESTABLISHING UPLINK..." : "ENTER MAINFRAME"}
             </button>
@@ -365,24 +365,24 @@ function PlayDatapadInner() {
       ? "border-[#ff3333]/60"
       : alertStatus === "AMBER"
         ? "border-[#ffb000]/45"
-        : "border-[#33ff66]/30";
+        : "border-crt-primary/30";
 
   const displayName = liveCrewMember?.char_name ?? session.charName;
   const displayRole = liveCrewMember?.role_title ?? session.roleTitle;
   const displayStatus = liveCrewMember?.status ?? "ACTIVE";
 
   return (
-    <div className="min-h-dvh w-full bg-[#0a0c0a] flex justify-center">
+    <div className="min-h-dvh w-full bg-crt-bg flex justify-center">
       <div
-        className={`relative flex flex-col w-full max-w-md min-h-dvh sm:border-x ${alertBorderClass} bg-[#0a0c0a]`}
+        className={`relative flex flex-col w-full max-w-md min-h-dvh sm:border-x ${alertBorderClass} bg-crt-bg`}
       >
         {/* Top Compact Status Bar */}
         <header
-          className={`sticky top-0 z-10 border-b ${alertBorderClass} bg-[#0e130e]/95 backdrop-blur-xs px-3 py-2.5`}
+          className={`sticky top-0 z-10 border-b ${alertBorderClass} bg-crt-surface/95 backdrop-blur-xs px-3 py-2.5`}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-[10px] tracking-[0.16em] text-[#33ff66]/65 uppercase">
+              <div className="flex items-center gap-1.5 text-[10px] tracking-[0.16em] text-crt-primary/65 uppercase">
                 <span>ROOM {session.roomId}</span>
                 <span>//</span>
                 <span className="truncate">{displayRole}</span>
@@ -398,7 +398,7 @@ function PlayDatapadInner() {
                   </span>
                 )}
               </div>
-              <div className="mt-0.5 text-sm font-bold tracking-wide text-[#33ff66] crt-glow uppercase truncate">
+              <div className="mt-0.5 text-sm font-bold tracking-wide text-crt-primary crt-glow uppercase truncate">
                 {displayName}
               </div>
             </div>
@@ -411,7 +411,7 @@ function PlayDatapadInner() {
                 onClick={handleDisconnect}
                 title="Disconnect datapad"
                 aria-label="Disconnect datapad"
-                className="crt-btn p-1.5 border border-[#33ff66]/25 text-[#33ff66]/65 hover:border-[#ff3333]/60 hover:text-[#ff3333]"
+                className="crt-btn p-1.5 border border-crt-primary/25 text-crt-primary/65 hover:border-[#ff3333]/60 hover:text-[#ff3333]"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
@@ -438,13 +438,13 @@ function PlayDatapadInner() {
         {/* Main Viewport */}
         <main className="flex-1 flex flex-col min-h-0">
           {loading && !room ? (
-            <div className="flex-1 flex items-center justify-center p-6 text-xs uppercase tracking-widest text-[#33ff66]/65 animate-crt-pulse">
+            <div className="flex-1 flex items-center justify-center p-6 text-xs uppercase tracking-widest text-crt-primary/65 animate-crt-pulse">
               SYNCHRONIZING WITH MAINFRAME...
             </div>
           ) : activeTab === "TERMINAL" ? (
             <>
               <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
-                <div className="border-b border-[#33ff66]/20 pb-2 text-[11px] text-[#33ff66]/65 space-y-0.5">
+                <div className="border-b border-crt-primary/20 pb-2 text-[11px] text-crt-primary/65 space-y-0.5">
                   <div>{room?.ship_name ?? "SHIP MAINFRAME"}</div>
                   <div>
                     REALTIME UPLINK ACTIVE // AUTO-RECOVER ON WAKE ENABLED
@@ -452,7 +452,7 @@ function PlayDatapadInner() {
                 </div>
 
                 {terminalFeed.length === 0 ? (
-                  <div className="py-10 text-center text-xs text-[#33ff66]/55 uppercase tracking-wider">
+                  <div className="py-10 text-center text-xs text-crt-primary/55 uppercase tracking-wider">
                     NO TERMINAL TRAFFIC LOGGED. ENTER A QUERY BELOW.
                   </div>
                 ) : (
@@ -485,11 +485,11 @@ function PlayDatapadInner() {
                     return (
                       <article key={item.id} className="space-y-1.5">
                         <div className="flex items-baseline justify-between gap-2 text-xs">
-                          <div className="font-semibold text-[#33ff66] break-words">
-                            <span className="text-[#33ff66]/60 mr-1.5">&gt;</span>
+                          <div className="font-semibold text-crt-primary break-words">
+                            <span className="text-crt-primary/60 mr-1.5">&gt;</span>
                             {item.prompt_text}
                           </div>
-                          <span className="shrink-0 text-[10px] tabular-nums text-[#33ff66]/50">
+                          <span className="shrink-0 text-[10px] tabular-nums text-crt-primary/50">
                             {formatTimeShort(item.created_at)}
                           </span>
                         </div>
@@ -505,8 +505,8 @@ function PlayDatapadInner() {
                             </span>
                           </div>
                         ) : (
-                          <div className="border-l-2 border-[#33ff66]/55 bg-[#0e130e] pl-2.5 pr-2 py-2 text-xs leading-relaxed text-[#33ff66]/92">
-                            <div className="text-[10px] tracking-widest text-[#33ff66]/55 uppercase mb-1">
+                          <div className="border-l-2 border-crt-primary/55 bg-crt-surface pl-2.5 pr-2 py-2 text-xs leading-relaxed text-crt-primary/92">
+                            <div className="text-[10px] tracking-widest text-crt-primary/55 uppercase mb-1">
                               MAINFRAME // REPLY
                             </div>
                             <p className="whitespace-pre-wrap break-words">
@@ -525,12 +525,12 @@ function PlayDatapadInner() {
               {/* Live Mainframe Command Input Bar */}
               <form
                 onSubmit={handleSubmitQuery}
-                className="sticky bottom-[56px] z-10 border-t border-[#33ff66]/30 bg-[#0e130e] px-2.5 py-2"
+                className="sticky bottom-[56px] z-10 border-t border-crt-primary/30 bg-crt-surface px-2.5 py-2"
               >
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 flex items-center border border-[#33ff66]/40 bg-[#0a0c0a] px-2.5 min-h-[44px] focus-within:border-[#33ff66]">
+                  <div className="flex-1 flex items-center border border-crt-primary/40 bg-crt-bg px-2.5 min-h-[44px] focus-within:border-crt-primary">
                     <span
-                      className="text-sm font-bold text-[#33ff66] mr-2 select-none"
+                      className="text-sm font-bold text-crt-primary mr-2 select-none"
                       aria-hidden="true"
                     >
                       &gt;
@@ -546,13 +546,13 @@ function PlayDatapadInner() {
                       placeholder="QUERY MAINFRAME..."
                       autoComplete="off"
                       spellCheck={false}
-                      className="w-full bg-transparent text-sm text-[#33ff66] placeholder:text-[#33ff66]/40 focus:outline-none"
+                      className="w-full bg-transparent text-sm text-crt-primary placeholder:text-crt-primary/40 focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={!commandInput.trim() || sendingQuery}
-                    className="crt-btn min-h-[44px] min-w-[52px] px-3 border border-[#33ff66] bg-[#33ff66]/15 text-[#33ff66] hover:bg-[#33ff66]/25 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center"
+                    className="crt-btn min-h-[44px] min-w-[52px] px-3 border border-crt-primary bg-crt-primary/15 text-crt-primary hover:bg-crt-primary/25 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center"
                     aria-label="Send query to mainframe"
                   >
                     <Send className="w-4 h-4" />
@@ -569,12 +569,12 @@ function PlayDatapadInner() {
           ) : (
             /* DIRECTIVES TAB */
             <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
-              <div className="flex items-center justify-between gap-2 border-b border-[#33ff66]/25 pb-2">
+              <div className="flex items-center justify-between gap-2 border-b border-crt-primary/25 pb-2">
                 <div>
-                  <h1 className="text-xs font-bold tracking-[0.16em] text-[#33ff66] uppercase">
+                  <h1 className="text-xs font-bold tracking-[0.16em] text-crt-primary uppercase">
                     ENCRYPTED DIRECTIVES
                   </h1>
-                  <p className="text-[11px] text-[#33ff66]/60 mt-0.5">
+                  <p className="text-[11px] text-crt-primary/60 mt-0.5">
                     EYES ONLY // TAP CARD TO DECLASSIFY
                   </p>
                 </div>
@@ -592,8 +592,8 @@ function PlayDatapadInner() {
 
               {privateDirectives.length === 0 ? (
                 <div className="crt-panel p-6 text-center space-y-2">
-                  <Lock className="w-5 h-5 mx-auto text-[#33ff66]/45" />
-                  <p className="text-xs text-[#33ff66]/65 uppercase tracking-wider">
+                  <Lock className="w-5 h-5 mx-auto text-crt-primary/45" />
+                  <p className="text-xs text-crt-primary/65 uppercase tracking-wider">
                     NO PRIVATE DIRECTIVES ON FILE
                   </p>
                 </div>
@@ -607,7 +607,7 @@ function PlayDatapadInner() {
                       key={tx.id}
                       className={`border ${
                         isWhisper
-                          ? "border-[#33ff66]/45 bg-[#0e130e]"
+                          ? "border-crt-primary/45 bg-crt-surface"
                           : "border-[#ffb000]/55 bg-[#ffb000]/5"
                       } p-3 space-y-2.5`}
                     >
@@ -616,7 +616,7 @@ function PlayDatapadInner() {
                           <span
                             className={`px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase border ${
                               isWhisper
-                                ? "border-[#33ff66]/50 text-[#33ff66] bg-[#33ff66]/10"
+                                ? "border-crt-primary/50 text-crt-primary bg-crt-primary/10"
                                 : "border-[#ffb000]/60 text-[#ffb000] bg-[#ffb000]/12"
                             }`}
                           >
@@ -629,12 +629,12 @@ function PlayDatapadInner() {
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] tabular-nums text-[#33ff66]/55 shrink-0">
+                        <span className="text-[10px] tabular-nums text-crt-primary/55 shrink-0">
                           {formatTimeShort(tx.created_at)}
                         </span>
                       </div>
 
-                      <div className="relative overflow-hidden border border-[#33ff66]/20 bg-[#0a0c0a] p-3">
+                      <div className="relative overflow-hidden border border-crt-primary/20 bg-crt-bg p-3">
                         <div
                           className={
                             isRevealed
@@ -645,12 +645,12 @@ function PlayDatapadInner() {
                         >
                           <h2
                             className={`text-xs font-bold tracking-wide uppercase mb-1.5 ${
-                              isWhisper ? "text-[#33ff66]" : "text-[#ffb000]"
+                              isWhisper ? "text-crt-primary" : "text-[#ffb000]"
                             }`}
                           >
                             {tx.title}
                           </h2>
-                          <p className="text-xs leading-relaxed text-[#33ff66]/92 whitespace-pre-wrap">
+                          <p className="text-xs leading-relaxed text-crt-primary/92 whitespace-pre-wrap">
                             {tx.body}
                           </p>
                         </div>
@@ -671,7 +671,7 @@ function PlayDatapadInner() {
                         aria-expanded={isRevealed}
                         className={`crt-btn w-full min-h-[44px] px-3 text-xs font-bold tracking-[0.14em] uppercase flex items-center justify-center gap-2 border ${
                           isRevealed
-                            ? "border-[#33ff66]/60 bg-[#33ff66]/10 text-[#33ff66] hover:bg-[#33ff66]/18"
+                            ? "border-crt-primary/60 bg-crt-primary/10 text-crt-primary hover:bg-crt-primary/18"
                             : "border-[#ffb000]/75 bg-[#ffb000]/14 text-[#ffb000] hover:bg-[#ffb000]/22"
                         }`}
                       >
@@ -698,15 +698,15 @@ function PlayDatapadInner() {
         {/* Bottom Thumb-Friendly Tab Bar */}
         <nav
           aria-label="Datapad views"
-          className="sticky bottom-0 z-10 grid grid-cols-2 border-t border-[#33ff66]/35 bg-[#0e130e] pb-[env(safe-area-inset-bottom)]"
+          className="sticky bottom-0 z-10 grid grid-cols-2 border-t border-crt-primary/35 bg-crt-surface pb-[env(safe-area-inset-bottom)]"
         >
           <button
             type="button"
             onClick={() => setActiveTab("TERMINAL")}
-            className={`crt-btn min-h-[56px] flex items-center justify-center gap-2 text-xs font-bold tracking-[0.16em] uppercase border-r border-[#33ff66]/25 ${
+            className={`crt-btn min-h-[56px] flex items-center justify-center gap-2 text-xs font-bold tracking-[0.16em] uppercase border-r border-crt-primary/25 ${
               activeTab === "TERMINAL"
-                ? "bg-[#33ff66]/15 text-[#33ff66] crt-glow border-t-2 border-t-[#33ff66]"
-                : "text-[#33ff66]/55 hover:text-[#33ff66]/85"
+                ? "bg-crt-primary/15 text-crt-primary crt-glow border-t-2 border-t-crt-primary"
+                : "text-crt-primary/55 hover:text-crt-primary/85"
             }`}
           >
             <TerminalIcon className="w-4 h-4" />
@@ -719,14 +719,14 @@ function PlayDatapadInner() {
             className={`crt-btn relative min-h-[56px] flex items-center justify-center gap-2 text-xs font-bold tracking-[0.16em] uppercase ${
               activeTab === "DIRECTIVES"
                 ? "bg-[#ffb000]/12 text-[#ffb000] crt-glow-amber border-t-2 border-t-[#ffb000]"
-                : "text-[#33ff66]/55 hover:text-[#33ff66]/85"
+                : "text-crt-primary/55 hover:text-crt-primary/85"
             }`}
           >
             <Lock className="w-4 h-4" />
             <span>DIRECTIVES</span>
             {unreadCount > 0 && (
               <span
-                className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-bold bg-[#ffb000] text-[#0a0c0a] animate-crt-pulse tabular-nums"
+                className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-bold bg-[#ffb000] text-crt-bg animate-crt-pulse tabular-nums"
                 aria-label={`${unreadCount} unread private directives`}
               >
                 {unreadCount}
@@ -743,7 +743,7 @@ export default function PlayPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh flex items-center justify-center bg-[#0a0c0a] text-xs uppercase tracking-widest text-[#33ff66]/70">
+        <div className="min-h-dvh flex items-center justify-center bg-crt-bg text-xs uppercase tracking-widest text-crt-primary/70">
           BOOTING DATAPAD...
         </div>
       }

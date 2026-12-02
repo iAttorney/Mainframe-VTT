@@ -4,6 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { generateRoomCode, normalizeRoomCode } from "@/lib/session-storage";
+import {
+  applyDocumentTheme,
+  normalizeTheme,
+  type CrtTheme,
+} from "@/lib/themes";
 import type {
   AlertStatus,
   CrewMember,
@@ -43,6 +48,7 @@ export function formatCountdown(totalSeconds: number): string {
 export async function createRoom(input: {
   shipName: string;
   wardenPasscode: string;
+  theme?: CrtTheme;
 }): Promise<{ room: RoomRow | null; error: string | null }> {
   if (!isSupabaseConfigured) {
     return {
@@ -53,6 +59,7 @@ export async function createRoom(input: {
   const supabase = getSupabaseClient();
   const ship_name = input.shipName.trim().toUpperCase();
   const warden_passcode = input.wardenPasscode.trim();
+  const theme = normalizeTheme(input.theme);
   if (!ship_name || !warden_passcode) {
     return { room: null, error: "Ship name and Warden passcode are required." };
   }
@@ -67,6 +74,7 @@ export async function createRoom(input: {
         ship_name,
         warden_passcode,
         alert_status: "NORMAL",
+        theme,
       })
       .select()
       .single();
@@ -203,6 +211,11 @@ export function useRoomSync(roomId: string | null) {
 
   const channelRef = useRef<RealtimeChannel | null>(null);
   const channelStatusRef = useRef<string>("CLOSED");
+
+  // Keep document-level CRT phosphor theme synced with the active room
+  useEffect(() => {
+    applyDocumentTheme(normalizeTheme(room?.theme));
+  }, [room?.theme]);
 
   const fetchRoomState = useCallback(async () => {
     if (!roomId || !isSupabaseConfigured) return;
@@ -519,6 +532,21 @@ export function useRoomSync(roomId: string | null) {
     [roomId]
   );
 
+  const setRoomTheme = useCallback(
+    async (theme: CrtTheme) => {
+      if (!roomId) return;
+      setRoom((prev) => (prev ? { ...prev, theme } : prev));
+      applyDocumentTheme(theme);
+      const supabase = getSupabaseClient();
+      const { error: err } = await supabase
+        .from("rooms")
+        .update({ theme })
+        .eq("id", roomId);
+      if (err) setError(err.message);
+    },
+    [roomId]
+  );
+
   const setCountdownEndAt = useCallback(
     async (countdown_end_at: string | null) => {
       if (!roomId) return;
@@ -819,6 +847,7 @@ export function useRoomSync(roomId: string | null) {
     connectionState,
     lastSyncedAt,
     setAlertStatus,
+    setRoomTheme,
     setCountdownEndAt,
     setActiveMapUrl,
     setCrewStatus,

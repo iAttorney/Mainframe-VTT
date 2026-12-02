@@ -34,11 +34,11 @@ export function AlertBadge({ status, compact = false }: AlertBadgeProps) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 border border-[#33ff66]/50 bg-[#33ff66]/10 text-[#33ff66] font-semibold uppercase tracking-wider ${
+      className={`inline-flex items-center gap-1.5 border border-crt-primary/50 bg-crt-primary/10 text-crt-primary font-semibold uppercase tracking-wider ${
         compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"
       }`}
     >
-      <span className="h-2 w-2 bg-[#33ff66]" aria-hidden="true" />
+      <span className="h-2 w-2 bg-crt-primary" aria-hidden="true" />
       NORMAL
     </span>
   );

@@ -23,7 +23,7 @@ A retro-futuristic CRT-terminal companion web app built for **in-person** *Mothe
 - **Targeted Transmissions**: Push `BROADCAST` (all crew), `DIRECTIVE` (eyes-only corporate order), or `WHISPER` (sanity/horror cue) to any specific player—with streaming **AI DRAFT** and live `UNREAD` -> `READ` status tracking when the player reveals it.
 - **BYOK AI Settings (Warden-Only)**: Paste your own API key (OpenCode Go, OpenCode Zen, DeepSeek, OpenAI, OpenRouter, Google Gemini, Groq, or xAI), click **DETECT** to auto-identify your provider and populate the live model dropdown, and enter your hidden Scenario System Prompt. Your API key is stored **only** in your browser's `localStorage` and never saved to the database or exposed to players.
 - **Tactical Deck Plan & Fog-of-War**: Paste any external `https://` deck map image URL (or use the built-in retro wireframe ship schematic), spawn and drag color-coded circular tokens, draw rectangular Fog-of-War blocks, and click any block to reveal or re-conceal it live on `/display`.
-- **Alert, Countdown & Local Soundboard**: Toggle Ship Alert (`NORMAL | AMBER | RED`), run a synced countdown clock (`05:00` / `15:00`), and trigger local retro CRT beeps, comms pings, airlock hisses, and klaxon alarms directly through your laptop speaker (never played on players' phones).
+- **Alert, Theme, Countdown & Local Soundboard**: Toggle Ship Alert (`NORMAL | AMBER | RED`), pick the session's CRT phosphor theme (`GREEN` default, `YELLOW`, `PURPLE`, `BLUE`, or `RED`—synced live to all screens), run a synced countdown clock (`05:00` / `15:00`), and trigger local retro CRT beeps, comms pings, airlock hisses, and klaxon alarms directly through your laptop speaker (never played on players' phones).
 
 ### 3. Center-Table Display (`/display`) — Optional Shared Screen
 - **Read-Only Tactical Map**: Pannable, zoomable deck plan synced in real time with the Warden's tokens and Fog-of-War blocks (tokens inside unrevealed fog remain completely hidden from players).
@@ -37,7 +37,7 @@ A retro-futuristic CRT-terminal companion web app built for **in-person** *Mothe
 
 ### For the Warden (GM)
 1. Open the app URL on your laptop and select the **WARDEN ACCESS** tab.
-2. Enter your **Ship or Station Designation** (e.g., `USCSS HARBINGER // DECK B`) and choose a simple **Warden Passcode**, then click **INITIALIZE MAINFRAME ROOM**.
+2. Enter your **Ship or Station Designation** (e.g., `USCSS HARBINGER // DECK B`), pick a **Session CRT Phosphor Theme** (default `GREEN`, or `YELLOW`, `PURPLE`, `BLUE`, `RED`), choose a simple **Warden Passcode**, and click **INITIALIZE MAINFRAME ROOM**.
 3. Click **QR / INVITE** in the top bar and hold up or share the QR code (or read out the 4-letter Room Code) so players can join on their phones.
 4. *(Optional — AI Drafting)* Click **AI SETTINGS**, paste your AI API key, click **DETECT**, choose a model from the dropdown, customize your **Scenario System Prompt** with your module's secrets, and click **SAVE LOCAL SETTINGS**.
 5. *(Optional — Table Screen)* Click **/DISPLAY** in the top bar (or open `/display` on a spare monitor/tablet and enter the 4-letter Room Code) to put the live deck plan, crew biometrics, and alerts in the center of the table.

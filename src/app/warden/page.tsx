@@ -39,6 +39,7 @@ import {
   useRoomSync,
   verifyWardenRoom,
 } from "@/lib/use-room-sync";
+import { CRT_THEME_LIST, normalizeTheme } from "@/lib/themes";
 import {
   DEFAULT_WARDEN_AI_SETTINGS,
   loadWardenAiSettings,
@@ -60,7 +61,7 @@ const ALERT_STATES: AlertStatus[] = ["NORMAL", "AMBER", "RED"];
 function statusStyle(status: CrewStatus): string {
   switch (status) {
     case "ACTIVE":
-      return "border-[#33ff66]/60 bg-[#33ff66]/14 text-[#33ff66]";
+      return "border-crt-primary/60 bg-crt-primary/14 text-crt-primary";
     case "COMPROMISED":
       return "border-[#ffb000]/75 bg-[#ffb000]/16 text-[#ffb000]";
     case "MIA":
@@ -122,6 +123,7 @@ export default function WardenPage() {
     error,
     connectionState,
     setAlertStatus,
+    setRoomTheme,
     setCountdownEndAt,
     setActiveMapUrl,
     setCrewStatus,
@@ -389,7 +391,7 @@ export default function WardenPage() {
 
   if (!sessionChecked) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-[#0a0c0a] text-xs uppercase tracking-widest text-[#33ff66]/70">
+      <div className="min-h-dvh flex items-center justify-center bg-crt-bg text-xs uppercase tracking-widest text-crt-primary/70">
         VERIFYING WARDEN CLEARANCE...
       </div>
     );
@@ -398,7 +400,7 @@ export default function WardenPage() {
   // Passcode Gate when no valid Warden session exists
   if (!session || passcodeMismatch) {
     return (
-      <div className="min-h-dvh flex items-center justify-center p-4 bg-[#0a0c0a]">
+      <div className="min-h-dvh flex items-center justify-center p-4 bg-crt-bg">
         <div className="w-full max-w-md crt-panel border-[#ffb000]/50 p-6 space-y-4">
           <header className="border-b border-[#ffb000]/30 pb-3 space-y-1">
             <div className="flex items-center justify-between text-[10px] tracking-[0.2em] text-[#ffb000]/80 uppercase">
@@ -433,7 +435,7 @@ export default function WardenPage() {
             <div className="space-y-1">
               <label
                 htmlFor="gate-room-code"
-                className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+                className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
               >
                 4-LETTER ROOM CODE
               </label>
@@ -448,14 +450,14 @@ export default function WardenPage() {
                 }
                 placeholder="E.G. YP14"
                 autoComplete="off"
-                className="w-full min-h-[44px] border border-[#ffb000]/50 bg-[#0a0c0a] px-3 text-base font-bold tracking-[0.28em] text-[#ffb000] uppercase placeholder:text-[#33ff66]/30 placeholder:tracking-normal focus:border-[#ffb000] focus:outline-none"
+                className="w-full min-h-[44px] border border-[#ffb000]/50 bg-crt-bg px-3 text-base font-bold tracking-[0.28em] text-[#ffb000] uppercase placeholder:text-crt-primary/30 placeholder:tracking-normal focus:border-[#ffb000] focus:outline-none"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="gate-passcode"
-                className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+                className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
               >
                 WARDEN PASSCODE
               </label>
@@ -466,7 +468,7 @@ export default function WardenPage() {
                 value={gatePasscode}
                 onChange={(e) => setGatePasscode(e.target.value)}
                 placeholder="ENTER ROOM PASSCODE"
-                className="w-full min-h-[44px] border border-[#ffb000]/50 bg-[#0a0c0a] px-3 text-sm text-[#33ff66] placeholder:text-[#33ff66]/30 focus:border-[#ffb000] focus:outline-none"
+                className="w-full min-h-[44px] border border-[#ffb000]/50 bg-crt-bg px-3 text-sm text-crt-primary placeholder:text-crt-primary/30 focus:border-[#ffb000] focus:outline-none"
               />
             </div>
 
@@ -490,9 +492,9 @@ export default function WardenPage() {
   );
 
   return (
-    <div className="min-h-dvh bg-[#0a0c0a] text-[#33ff66] flex flex-col">
+    <div className="min-h-dvh bg-crt-bg text-crt-primary flex flex-col">
       {/* Top Command Bar */}
-      <header className="sticky top-0 z-10 border-b border-[#33ff66]/35 bg-[#0e130e]/95 backdrop-blur-xs px-4 py-2.5">
+      <header className="sticky top-0 z-10 border-b border-crt-primary/35 bg-crt-surface/95 backdrop-blur-xs px-4 py-2.5">
         <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link
@@ -505,7 +507,7 @@ export default function WardenPage() {
               <div className="text-xs font-bold tracking-wider uppercase truncate crt-glow">
                 {room?.ship_name ?? "SYNCHRONIZING MAINFRAME..."}
               </div>
-              <div className="text-[10px] tracking-[0.16em] text-[#33ff66]/65 uppercase flex items-center gap-2">
+              <div className="text-[10px] tracking-[0.16em] text-crt-primary/65 uppercase flex items-center gap-2">
                 <span>
                   ROOM CODE:{" "}
                   <strong className="text-[#ffb000] tracking-[0.2em]">
@@ -527,7 +529,7 @@ export default function WardenPage() {
               onClick={() => setSettingsOpen(true)}
               className={`crt-btn min-h-[36px] px-2.5 border text-xs font-bold tracking-wider uppercase inline-flex items-center gap-1.5 ${
                 hasApiKey
-                  ? "border-[#33ff66]/55 bg-[#33ff66]/10 text-[#33ff66] hover:bg-[#33ff66]/20"
+                  ? "border-crt-primary/55 bg-crt-primary/10 text-crt-primary hover:bg-crt-primary/20"
                   : "border-[#ffb000]/70 bg-[#ffb000]/12 text-[#ffb000] hover:bg-[#ffb000]/22"
               }`}
             >
@@ -535,7 +537,7 @@ export default function WardenPage() {
               AI SETTINGS
               <span
                 className={`h-1.5 w-1.5 ${
-                  hasApiKey ? "bg-[#33ff66]" : "bg-[#ffb000] animate-crt-pulse"
+                  hasApiKey ? "bg-crt-primary" : "bg-[#ffb000] animate-crt-pulse"
                 }`}
                 aria-hidden="true"
               />
@@ -553,7 +555,7 @@ export default function WardenPage() {
             <Link
               href={`/play?room=${session.roomId}`}
               target="_blank"
-              className="crt-btn min-h-[36px] px-2.5 border border-[#33ff66]/45 bg-[#0a0c0a] text-xs font-semibold tracking-wider uppercase hover:border-[#33ff66] hover:bg-[#33ff66]/10 inline-flex items-center gap-1.5"
+              className="crt-btn min-h-[36px] px-2.5 border border-crt-primary/45 bg-crt-bg text-xs font-semibold tracking-wider uppercase hover:border-crt-primary hover:bg-crt-primary/10 inline-flex items-center gap-1.5"
             >
               /PLAY
               <ExternalLink className="w-3.5 h-3.5" />
@@ -562,7 +564,7 @@ export default function WardenPage() {
             <Link
               href={`/display?room=${session.roomId}`}
               target="_blank"
-              className="crt-btn min-h-[36px] px-2.5 border border-[#33ff66]/45 bg-[#0a0c0a] text-xs font-semibold tracking-wider uppercase hover:border-[#33ff66] hover:bg-[#33ff66]/10 inline-flex items-center gap-1.5"
+              className="crt-btn min-h-[36px] px-2.5 border border-crt-primary/45 bg-crt-bg text-xs font-semibold tracking-wider uppercase hover:border-crt-primary hover:bg-crt-primary/10 inline-flex items-center gap-1.5"
             >
               /DISPLAY
               <ExternalLink className="w-3.5 h-3.5" />
@@ -572,7 +574,7 @@ export default function WardenPage() {
               type="button"
               onClick={handleLogout}
               title="Lock Warden console"
-              className="crt-btn min-h-[36px] px-2.5 border border-[#33ff66]/30 text-[11px] font-semibold tracking-wider uppercase text-[#33ff66]/70 hover:border-[#ff3333]/60 hover:text-[#ff3333] inline-flex items-center gap-1.5"
+              className="crt-btn min-h-[36px] px-2.5 border border-crt-primary/30 text-[11px] font-semibold tracking-wider uppercase text-crt-primary/70 hover:border-[#ff3333]/60 hover:text-[#ff3333] inline-flex items-center gap-1.5"
             >
               <LogOut className="w-3.5 h-3.5" />
               LOCK
@@ -608,23 +610,23 @@ export default function WardenPage() {
         {/* LEFT COLUMN (3 cols): Live Crew Roster + Alert & Timer + Soundboard */}
         <section className="lg:col-span-3 space-y-4">
           <div className="crt-panel p-3 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#33ff66]/25 pb-2">
+            <div className="flex items-center justify-between border-b border-crt-primary/25 pb-2">
               <h2 className="text-xs font-bold tracking-[0.18em] uppercase flex items-center gap-2">
                 <Users className="w-3.5 h-3.5" />
                 CREW ROSTER
               </h2>
-              <span className="text-[11px] tabular-nums text-[#33ff66]/65">
+              <span className="text-[11px] tabular-nums text-crt-primary/65">
                 {crew.length} CONNECTED
               </span>
             </div>
 
             {loading && crew.length === 0 ? (
-              <div className="py-4 text-center text-xs text-[#33ff66]/55 animate-crt-pulse">
+              <div className="py-4 text-center text-xs text-crt-primary/55 animate-crt-pulse">
                 LOADING CREW...
               </div>
             ) : crew.length === 0 ? (
-              <div className="border border-[#33ff66]/20 bg-[#0a0c0a] p-4 text-center space-y-2">
-                <p className="text-xs text-[#33ff66]/65 uppercase">
+              <div className="border border-crt-primary/20 bg-crt-bg p-4 text-center space-y-2">
+                <p className="text-xs text-crt-primary/65 uppercase">
                   NO CREW CONNECTED YET
                 </p>
                 <button
@@ -641,14 +643,14 @@ export default function WardenPage() {
                 {crew.map((member) => (
                   <div
                     key={member.id}
-                    className="border border-[#33ff66]/22 bg-[#0a0c0a] p-2.5 space-y-2"
+                    className="border border-crt-primary/22 bg-crt-bg p-2.5 space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-xs font-bold tracking-wide uppercase truncate">
                           {member.char_name}
                         </div>
-                        <div className="text-[10px] tracking-wider text-[#33ff66]/60 uppercase">
+                        <div className="text-[10px] tracking-wider text-crt-primary/60 uppercase">
                           {member.role_title} // {member.player_name}
                         </div>
                       </div>
@@ -672,7 +674,7 @@ export default function WardenPage() {
                             className={`crt-btn py-1 text-[9px] font-bold tracking-wider uppercase border ${
                               active
                                 ? statusStyle(st)
-                                : "border-[#33ff66]/20 text-[#33ff66]/50 hover:border-[#33ff66]/50 hover:text-[#33ff66]"
+                                : "border-crt-primary/20 text-crt-primary/50 hover:border-crt-primary/50 hover:text-crt-primary"
                             }`}
                           >
                             {st === "COMPROMISED" ? "COMP" : st}
@@ -687,7 +689,7 @@ export default function WardenPage() {
           </div>
 
           <div className="crt-panel p-3 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#33ff66]/25 pb-2">
+            <div className="flex items-center justify-between border-b border-crt-primary/25 pb-2">
               <h2 className="text-xs font-bold tracking-[0.18em] uppercase flex items-center gap-2">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 ALERT &amp; TIMER
@@ -695,7 +697,7 @@ export default function WardenPage() {
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[10px] tracking-widest uppercase text-[#33ff66]/65">
+              <div className="text-[10px] tracking-widest uppercase text-crt-primary/65">
                 SHIP ALERT CONDITION (LIVE)
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -706,7 +708,7 @@ export default function WardenPage() {
                       ? "border-[#ff3333] bg-[#ff3333]/20 text-[#ff3333]"
                       : al === "AMBER"
                         ? "border-[#ffb000] bg-[#ffb000]/20 text-[#ffb000]"
-                        : "border-[#33ff66] bg-[#33ff66]/20 text-[#33ff66]";
+                        : "border-crt-primary bg-crt-primary/20 text-crt-primary";
                   return (
                     <button
                       key={al}
@@ -715,7 +717,7 @@ export default function WardenPage() {
                       className={`crt-btn min-h-[36px] text-[11px] font-bold tracking-wider uppercase border ${
                         selected
                           ? activeColors
-                          : "border-[#33ff66]/25 text-[#33ff66]/55 hover:border-[#33ff66]/60 hover:text-[#33ff66]"
+                          : "border-crt-primary/25 text-crt-primary/55 hover:border-crt-primary/60 hover:text-crt-primary"
                       }`}
                     >
                       {al}
@@ -725,37 +727,68 @@ export default function WardenPage() {
               </div>
             </div>
 
-            <div className="border-t border-[#33ff66]/20 pt-3 space-y-2">
+            <div className="border-t border-crt-primary/20 pt-3 space-y-1.5">
+              <div className="text-[10px] tracking-widest uppercase text-crt-primary/65">
+                SESSION PHOSPHOR THEME
+              </div>
+              <div className="grid grid-cols-5 gap-1">
+                {CRT_THEME_LIST.map((t) => {
+                  const selected = normalizeTheme(room?.theme) === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => void setRoomTheme(t.id)}
+                      title={t.label}
+                      className={`crt-btn py-1.5 border text-[9px] font-bold tracking-wider uppercase flex flex-col items-center gap-1 ${
+                        selected
+                          ? "border-white bg-crt-primary/18 text-crt-primary"
+                          : "border-crt-primary/25 text-crt-primary/55 hover:border-crt-primary/65"
+                      }`}
+                    >
+                      <span
+                        className="w-3 h-1.5"
+                        style={{ backgroundColor: t.swatch }}
+                        aria-hidden="true"
+                      />
+                      <span>{t.id.slice(0, 3)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="border-t border-crt-primary/20 pt-3 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] tracking-widest uppercase text-[#33ff66]/65">
+                <span className="text-[10px] tracking-widest uppercase text-crt-primary/65">
                   COUNTDOWN CLOCK
                 </span>
                 <span className="text-[10px] uppercase text-[#ffb000]">
                   {remainingSeconds > 0 ? "RUNNING" : "STANDBY"}
                 </span>
               </div>
-              <div className="border border-[#33ff66]/30 bg-[#0a0c0a] py-2 text-center text-2xl font-bold tracking-[0.18em] tabular-nums crt-glow">
+              <div className="border border-crt-primary/30 bg-crt-bg py-2 text-center text-2xl font-bold tracking-[0.18em] tabular-nums crt-glow">
                 {formatCountdown(remainingSeconds)}
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 <button
                   type="button"
                   onClick={() => handleStartCountdown(5)}
-                  className="crt-btn min-h-[34px] border border-[#33ff66]/55 bg-[#33ff66]/12 text-[11px] font-bold tracking-wider uppercase hover:bg-[#33ff66]/22 flex items-center justify-center gap-1"
+                  className="crt-btn min-h-[34px] border border-crt-primary/55 bg-crt-primary/12 text-[11px] font-bold tracking-wider uppercase hover:bg-crt-primary/22 flex items-center justify-center gap-1"
                 >
                   <Play className="w-3 h-3" /> 05:00
                 </button>
                 <button
                   type="button"
                   onClick={() => handleStartCountdown(15)}
-                  className="crt-btn min-h-[34px] border border-[#33ff66]/55 bg-[#33ff66]/12 text-[11px] font-bold tracking-wider uppercase hover:bg-[#33ff66]/22 flex items-center justify-center gap-1"
+                  className="crt-btn min-h-[34px] border border-crt-primary/55 bg-crt-primary/12 text-[11px] font-bold tracking-wider uppercase hover:bg-crt-primary/22 flex items-center justify-center gap-1"
                 >
                   <Play className="w-3 h-3" /> 15:00
                 </button>
                 <button
                   type="button"
                   onClick={() => void setCountdownEndAt(null)}
-                  className="crt-btn min-h-[34px] border border-[#33ff66]/30 text-[11px] font-bold tracking-wider uppercase text-[#33ff66]/80 hover:border-[#33ff66]/60 flex items-center justify-center gap-1"
+                  className="crt-btn min-h-[34px] border border-crt-primary/30 text-[11px] font-bold tracking-wider uppercase text-crt-primary/80 hover:border-crt-primary/60 flex items-center justify-center gap-1"
                 >
                   <RotateCcw className="w-3 h-3" /> CLR
                 </button>
@@ -764,12 +797,12 @@ export default function WardenPage() {
           </div>
 
           <div className="crt-panel p-3 space-y-2.5">
-            <div className="flex items-center justify-between border-b border-[#33ff66]/25 pb-2">
+            <div className="flex items-center justify-between border-b border-crt-primary/25 pb-2">
               <h2 className="text-xs font-bold tracking-[0.18em] uppercase flex items-center gap-2">
                 <Volume2 className="w-3.5 h-3.5" />
                 LOCAL SOUNDBOARD
               </h2>
-              <span className="text-[10px] text-[#33ff66]/55 uppercase">
+              <span className="text-[10px] text-crt-primary/55 uppercase">
                 GM ONLY
               </span>
             </div>
@@ -785,7 +818,7 @@ export default function WardenPage() {
                     className={`crt-btn min-h-[42px] px-2 py-1.5 border text-left transition-colors ${
                       firing
                         ? "border-[#ffb000] bg-[#ffb000]/20 text-[#ffb000]"
-                        : "border-[#33ff66]/30 bg-[#0a0c0a] hover:border-[#33ff66] hover:bg-[#33ff66]/10"
+                        : "border-crt-primary/30 bg-crt-bg hover:border-crt-primary hover:bg-crt-primary/10"
                     }`}
                   >
                     <div className="text-[9px] tracking-widest opacity-60">
@@ -803,7 +836,7 @@ export default function WardenPage() {
 
         {/* CENTER COLUMN (5 cols): Live Warden-in-the-Middle Terminal Inbox */}
         <section className="lg:col-span-5 crt-panel p-3 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#33ff66]/25 pb-2">
+          <div className="flex items-center justify-between border-b border-crt-primary/25 pb-2">
             <h2 className="text-xs font-bold tracking-[0.18em] uppercase flex items-center gap-2">
               <TerminalIcon className="w-3.5 h-3.5" />
               MAINFRAME TERMINAL INBOX
@@ -812,7 +845,7 @@ export default function WardenPage() {
               className={`px-2 py-0.5 text-[10px] font-bold uppercase tabular-nums border ${
                 pendingQueries.length > 0
                   ? "border-[#ffb000] bg-[#ffb000]/15 text-[#ffb000] animate-crt-pulse"
-                  : "border-[#33ff66]/40 text-[#33ff66]/70"
+                  : "border-crt-primary/40 text-crt-primary/70"
               }`}
             >
               {pendingQueries.length} PENDING
@@ -821,7 +854,7 @@ export default function WardenPage() {
 
           <div className="space-y-3">
             {pendingQueries.length === 0 ? (
-              <div className="border border-[#33ff66]/20 bg-[#0a0c0a] p-5 text-center text-xs text-[#33ff66]/60 uppercase tracking-wider">
+              <div className="border border-crt-primary/20 bg-crt-bg p-5 text-center text-xs text-crt-primary/60 uppercase tracking-wider">
                 NO PENDING CREW QUERIES. AWAITING UPLINK FROM /PLAY.
               </div>
             ) : (
@@ -835,7 +868,7 @@ export default function WardenPage() {
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px]">
                       <div className="flex items-center gap-2">
-                        <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#ffb000] text-[#0a0c0a] uppercase">
+                        <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#ffb000] text-crt-bg uppercase">
                           PENDING
                         </span>
                         <span className="font-bold text-[#ffb000] uppercase">
@@ -847,8 +880,8 @@ export default function WardenPage() {
                       </span>
                     </div>
 
-                    <div className="border border-[#ffb000]/35 bg-[#0a0c0a] px-2.5 py-2 text-xs font-semibold text-[#33ff66] break-words">
-                      <span className="text-[#33ff66]/55 mr-1.5">&gt;</span>
+                    <div className="border border-[#ffb000]/35 bg-crt-bg px-2.5 py-2 text-xs font-semibold text-crt-primary break-words">
+                      <span className="text-crt-primary/55 mr-1.5">&gt;</span>
                       {query.prompt_text}
                     </div>
 
@@ -856,7 +889,7 @@ export default function WardenPage() {
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <label
                           htmlFor={`reply-${query.id}`}
-                          className="text-[10px] tracking-widest uppercase text-[#33ff66]/70"
+                          className="text-[10px] tracking-widest uppercase text-crt-primary/70"
                         >
                           MAINFRAME RESPONSE DRAFT
                         </label>
@@ -880,7 +913,7 @@ export default function WardenPage() {
                                   query.prompt_text
                                 )
                               }
-                              className="crt-btn px-2 py-1 border border-[#33ff66]/55 bg-[#33ff66]/10 text-[10px] font-bold tracking-wider uppercase hover:bg-[#33ff66]/20 inline-flex items-center gap-1"
+                              className="crt-btn px-2 py-1 border border-crt-primary/55 bg-crt-primary/10 text-[10px] font-bold tracking-wider uppercase hover:bg-crt-primary/20 inline-flex items-center gap-1"
                             >
                               <Sparkles className="w-3 h-3" />
                               AI DRAFT
@@ -907,12 +940,12 @@ export default function WardenPage() {
                           }))
                         }
                         placeholder="TYPE MAINFRAME REPLY OR CLICK AI DRAFT..."
-                        className="w-full border border-[#33ff66]/35 bg-[#0a0c0a] p-2 text-xs leading-relaxed text-[#33ff66] placeholder:text-[#33ff66]/35 focus:border-[#33ff66] focus:outline-none resize-y"
+                        className="w-full border border-crt-primary/35 bg-crt-bg p-2 text-xs leading-relaxed text-crt-primary placeholder:text-crt-primary/35 focus:border-crt-primary focus:outline-none resize-y"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <div className="text-[10px] tracking-widest uppercase text-[#33ff66]/55">
+                      <div className="text-[10px] tracking-widest uppercase text-crt-primary/55">
                         1-CLICK MACROS (FIRE IMMEDIATELY)
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -934,7 +967,7 @@ export default function WardenPage() {
                         type="button"
                         disabled={!draftValue.trim() || isStreaming}
                         onClick={() => void handlePushReply(query.id)}
-                        className="crt-btn min-h-[38px] px-4 border border-[#33ff66] bg-[#33ff66]/18 text-xs font-bold tracking-[0.14em] uppercase hover:bg-[#33ff66]/30 disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center gap-2"
+                        className="crt-btn min-h-[38px] px-4 border border-crt-primary bg-crt-primary/18 text-xs font-bold tracking-[0.14em] uppercase hover:bg-crt-primary/30 disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center gap-2"
                       >
                         <Send className="w-3.5 h-3.5" />
                         PUSH REPLY
@@ -947,26 +980,26 @@ export default function WardenPage() {
           </div>
 
           {resolvedQueries.length > 0 && (
-            <div className="border-t border-[#33ff66]/20 pt-3 space-y-2">
-              <div className="text-[10px] tracking-[0.18em] uppercase text-[#33ff66]/60">
+            <div className="border-t border-crt-primary/20 pt-3 space-y-2">
+              <div className="text-[10px] tracking-[0.18em] uppercase text-crt-primary/60">
                 RESOLVED LOG ({resolvedQueries.length})
               </div>
               <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                 {resolvedQueries.map((q) => (
                   <div
                     key={q.id}
-                    className="border border-[#33ff66]/20 bg-[#0a0c0a] p-2.5 space-y-1 text-xs"
+                    className="border border-crt-primary/20 bg-crt-bg p-2.5 space-y-1 text-xs"
                   >
-                    <div className="flex items-center justify-between text-[10px] text-[#33ff66]/60">
-                      <span className="font-bold text-[#33ff66]/85 uppercase">
+                    <div className="flex items-center justify-between text-[10px] text-crt-primary/60">
+                      <span className="font-bold text-crt-primary/85 uppercase">
                         {q.sender_name}
                       </span>
                       <span className="tabular-nums">
                         {formatTimeShort(q.created_at)}
                       </span>
                     </div>
-                    <div className="text-[#33ff66]/85">&gt; {q.prompt_text}</div>
-                    <div className="border-l border-[#33ff66]/40 pl-2 text-[11px] text-[#33ff66]/70 whitespace-pre-wrap">
+                    <div className="text-crt-primary/85">&gt; {q.prompt_text}</div>
+                    <div className="border-l border-crt-primary/40 pl-2 text-[11px] text-crt-primary/70 whitespace-pre-wrap">
                       {q.response_text}
                     </div>
                   </div>
@@ -978,7 +1011,7 @@ export default function WardenPage() {
 
         {/* RIGHT COLUMN (4 cols): Live Targeted Transmission Panel + AI Draft */}
         <section className="lg:col-span-4 crt-panel p-3 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#33ff66]/25 pb-2">
+          <div className="flex items-center justify-between border-b border-crt-primary/25 pb-2">
             <h2 className="text-xs font-bold tracking-[0.18em] uppercase flex items-center gap-2">
               <Radio className="w-3.5 h-3.5" />
               TARGETED TRANSMISSIONS
@@ -989,7 +1022,7 @@ export default function WardenPage() {
             <div className="space-y-1">
               <label
                 htmlFor="tx-target"
-                className="block text-[10px] tracking-widest uppercase text-[#33ff66]/70"
+                className="block text-[10px] tracking-widest uppercase text-crt-primary/70"
               >
                 RECIPIENT
               </label>
@@ -1005,7 +1038,7 @@ export default function WardenPage() {
                     setTxCategory("DIRECTIVE");
                   }
                 }}
-                className="w-full min-h-[38px] border border-[#33ff66]/40 bg-[#0a0c0a] px-2.5 text-xs text-[#33ff66] uppercase focus:border-[#33ff66] focus:outline-none"
+                className="w-full min-h-[38px] border border-crt-primary/40 bg-crt-bg px-2.5 text-xs text-crt-primary uppercase focus:border-crt-primary focus:outline-none"
               >
                 <option value="ALL">ALL CREW (SHIPWIDE)</option>
                 {crew.map((member) => (
@@ -1017,7 +1050,7 @@ export default function WardenPage() {
             </div>
 
             <div className="space-y-1">
-              <div className="text-[10px] tracking-widest uppercase text-[#33ff66]/70">
+              <div className="text-[10px] tracking-widest uppercase text-crt-primary/70">
                 TRANSMISSION CLASS
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -1040,8 +1073,8 @@ export default function WardenPage() {
                         active
                           ? cat.id === "DIRECTIVE"
                             ? "border-[#ffb000] bg-[#ffb000]/20 text-[#ffb000]"
-                            : "border-[#33ff66] bg-[#33ff66]/20 text-[#33ff66]"
-                          : "border-[#33ff66]/25 text-[#33ff66]/60 hover:border-[#33ff66]/60"
+                            : "border-crt-primary bg-crt-primary/20 text-crt-primary"
+                          : "border-crt-primary/25 text-crt-primary/60 hover:border-crt-primary/60"
                       }`}
                     >
                       {cat.label}
@@ -1055,7 +1088,7 @@ export default function WardenPage() {
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="tx-title"
-                  className="text-[10px] tracking-widest uppercase text-[#33ff66]/70"
+                  className="text-[10px] tracking-widest uppercase text-crt-primary/70"
                 >
                   HEADER / SUBJECT
                 </label>
@@ -1072,7 +1105,7 @@ export default function WardenPage() {
                   <button
                     type="button"
                     onClick={() => void handleAiDraftTransmission()}
-                    className="crt-btn px-2 py-0.5 border border-[#33ff66]/55 bg-[#33ff66]/10 text-[10px] font-bold tracking-wider uppercase hover:bg-[#33ff66]/20 inline-flex items-center gap-1"
+                    className="crt-btn px-2 py-0.5 border border-crt-primary/55 bg-crt-primary/10 text-[10px] font-bold tracking-wider uppercase hover:bg-crt-primary/20 inline-flex items-center gap-1"
                   >
                     <Sparkles className="w-3 h-3" />
                     AI DRAFT
@@ -1085,14 +1118,14 @@ export default function WardenPage() {
                 value={txTitle}
                 onChange={(e) => setTxTitle(e.target.value)}
                 placeholder="E.G. SPECIAL ORDER 937"
-                className="w-full min-h-[38px] border border-[#33ff66]/40 bg-[#0a0c0a] px-2.5 text-xs text-[#33ff66] placeholder:text-[#33ff66]/35 focus:border-[#33ff66] focus:outline-none"
+                className="w-full min-h-[38px] border border-crt-primary/40 bg-crt-bg px-2.5 text-xs text-crt-primary placeholder:text-crt-primary/35 focus:border-crt-primary focus:outline-none"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="tx-body"
-                className="block text-[10px] tracking-widest uppercase text-[#33ff66]/70"
+                className="block text-[10px] tracking-widest uppercase text-crt-primary/70"
               >
                 MESSAGE PAYLOAD
               </label>
@@ -1102,7 +1135,7 @@ export default function WardenPage() {
                 value={txBody}
                 onChange={(e) => setTxBody(e.target.value)}
                 placeholder="ENTER BROADCAST OR PRIVATE DIRECTIVE..."
-                className="w-full border border-[#33ff66]/40 bg-[#0a0c0a] p-2.5 text-xs leading-relaxed text-[#33ff66] placeholder:text-[#33ff66]/35 focus:border-[#33ff66] focus:outline-none resize-y"
+                className="w-full border border-crt-primary/40 bg-crt-bg p-2.5 text-xs leading-relaxed text-crt-primary placeholder:text-crt-primary/35 focus:border-crt-primary focus:outline-none resize-y"
               />
             </div>
 
@@ -1121,12 +1154,12 @@ export default function WardenPage() {
             </button>
           </form>
 
-          <div className="border-t border-[#33ff66]/20 pt-3 space-y-2">
-            <div className="text-[10px] tracking-[0.18em] uppercase text-[#33ff66]/60">
+          <div className="border-t border-crt-primary/20 pt-3 space-y-2">
+            <div className="text-[10px] tracking-[0.18em] uppercase text-crt-primary/60">
               RECENT TRANSMISSIONS ({transmissions.length})
             </div>
             {transmissions.length === 0 ? (
-              <div className="border border-[#33ff66]/20 bg-[#0a0c0a] p-3 text-center text-[11px] text-[#33ff66]/55 uppercase">
+              <div className="border border-crt-primary/20 bg-crt-bg p-3 text-center text-[11px] text-crt-primary/55 uppercase">
                 NO TRANSMISSIONS SENT YET
               </div>
             ) : (
@@ -1138,31 +1171,31 @@ export default function WardenPage() {
                   return (
                     <div
                       key={tx.id}
-                      className="border border-[#33ff66]/22 bg-[#0a0c0a] p-2.5 space-y-1"
+                      className="border border-crt-primary/22 bg-crt-bg p-2.5 space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2 text-[10px]">
                         <span
                           className={`font-bold uppercase ${
                             tx.category === "DIRECTIVE"
                               ? "text-[#ffb000]"
-                              : "text-[#33ff66]"
+                              : "text-crt-primary"
                           }`}
                         >
                           {tx.category} &rarr; {targetLabel}
                         </span>
-                        <span className="tabular-nums text-[#33ff66]/55">
+                        <span className="tabular-nums text-crt-primary/55">
                           {formatTimeShort(tx.created_at)}
                         </span>
                       </div>
-                      <div className="text-xs font-bold uppercase text-[#33ff66]/90">
+                      <div className="text-xs font-bold uppercase text-crt-primary/90">
                         {tx.title}
                       </div>
-                      <div className="flex items-center justify-between gap-2 text-[10px] text-[#33ff66]/55">
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-crt-primary/55">
                         <span className="truncate">{tx.body}</span>
                         {tx.target_crew_id && (
                           <span
                             className={`shrink-0 uppercase font-bold ${
-                              tx.is_read ? "text-[#33ff66]/65" : "text-[#ffb000]"
+                              tx.is_read ? "text-crt-primary/65" : "text-[#ffb000]"
                             }`}
                           >
                             {tx.is_read ? "READ" : "UNREAD"}
@@ -1183,6 +1216,7 @@ export default function WardenPage() {
         <WardenMapPanel
           roomId={session.roomId}
           activeMapUrl={room?.active_map_url ?? null}
+          theme={normalizeTheme(room?.theme)}
           tokens={tokens}
           fogBlocks={fogBlocks}
           onSetMapUrl={setActiveMapUrl}

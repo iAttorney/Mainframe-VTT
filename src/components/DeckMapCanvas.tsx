@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { CRT_THEMES, normalizeTheme, type CrtTheme } from "@/lib/themes";
 import type { FogBlockRow, TokenRow } from "@/types/mainframe";
 
 export type MapEditorTool = "MOVE" | "DRAW_FOG" | "DELETE_FOG";
@@ -12,6 +13,7 @@ export const MAP_HEIGHT = 800;
 interface DeckMapCanvasProps {
   mode: "display" | "warden";
   mapUrl: string | null;
+  theme?: CrtTheme;
   tokens: TokenRow[];
   fogBlocks: FogBlockRow[];
   tool?: MapEditorTool;
@@ -27,13 +29,17 @@ interface DeckMapCanvasProps {
   className?: string;
 }
 
-function drawDefaultDeckSchematic(ctx: CanvasRenderingContext2D) {
+function drawDefaultDeckSchematic(
+  ctx: CanvasRenderingContext2D,
+  rgb: string,
+  bgHex: string
+) {
   ctx.save();
-  ctx.fillStyle = "#0a0c0a";
+  ctx.fillStyle = bgHex;
   ctx.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
 
   // Subtle coordinate grid
-  ctx.strokeStyle = "rgba(51, 255, 102, 0.08)";
+  ctx.strokeStyle = `rgba(${rgb}, 0.08)`;
   ctx.lineWidth = 1;
   for (let x = 0; x <= MAP_WIDTH; x += 60) {
     ctx.beginPath();
@@ -49,7 +55,7 @@ function drawDefaultDeckSchematic(ctx: CanvasRenderingContext2D) {
   }
 
   // Outer hull wireframe
-  ctx.strokeStyle = "rgba(51, 255, 102, 0.55)";
+  ctx.strokeStyle = `rgba(${rgb}, 0.55)`;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(150, 260);
@@ -74,14 +80,14 @@ function drawDefaultDeckSchematic(ctx: CanvasRenderingContext2D) {
   ];
 
   // Central spine corridor
-  ctx.fillStyle = "rgba(51, 255, 102, 0.05)";
+  ctx.fillStyle = `rgba(${rgb}, 0.05)`;
   ctx.fillRect(335, 360, 555, 80);
-  ctx.strokeStyle = "rgba(51, 255, 102, 0.45)";
+  ctx.strokeStyle = `rgba(${rgb}, 0.45)`;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(335, 360, 555, 80);
 
   ctx.font = "bold 12px monospace";
-  ctx.fillStyle = "rgba(51, 255, 102, 0.45)";
+  ctx.fillStyle = `rgba(${rgb}, 0.48)`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("CENTRAL SPINE CORRIDOR // DECK B", 612, 400);
@@ -90,19 +96,19 @@ function drawDefaultDeckSchematic(ctx: CanvasRenderingContext2D) {
   ctx.strokeStyle = "rgba(255, 176, 0, 0.7)";
   ctx.strokeRect(560, 110, 80, 30);
   ctx.strokeRect(560, 660, 80, 30);
-  ctx.fillStyle = "rgba(255, 176, 0, 0.8)";
+  ctx.fillStyle = "rgba(255, 176, 0, 0.85)";
   ctx.font = "bold 10px monospace";
   ctx.fillText("AIRLOCK 04", 600, 125);
   ctx.fillText("AIRLOCK 05", 600, 675);
 
   for (const r of rooms) {
-    ctx.fillStyle = "rgba(51, 255, 102, 0.04)";
+    ctx.fillStyle = `rgba(${rgb}, 0.04)`;
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.strokeStyle = "rgba(51, 255, 102, 0.48)";
+    ctx.strokeStyle = `rgba(${rgb}, 0.48)`;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(r.x, r.y, r.w, r.h);
 
-    ctx.fillStyle = "rgba(51, 255, 102, 0.7)";
+    ctx.fillStyle = `rgba(${rgb}, 0.72)`;
     ctx.font = "bold 13px monospace";
     ctx.fillText(r.label, r.x + r.w / 2, r.y + r.h / 2);
   }
@@ -113,6 +119,7 @@ function drawDefaultDeckSchematic(ctx: CanvasRenderingContext2D) {
 export function DeckMapCanvas({
   mode,
   mapUrl,
+  theme = "GREEN",
   tokens,
   fogBlocks,
   tool = "MOVE",
@@ -122,6 +129,7 @@ export function DeckMapCanvas({
   onDeleteFogBlock,
   className = "",
 }: DeckMapCanvasProps) {
+  const palette = CRT_THEMES[normalizeTheme(theme)];
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -259,7 +267,7 @@ export function DeckMapCanvas({
 
     // 1. Deck plan base layer
     if (loadedImg && !imgError) {
-      ctx.fillStyle = "#0a0c0a";
+      ctx.fillStyle = palette.bg;
       ctx.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
       const scale = Math.min(
         MAP_WIDTH / loadedImg.width,
@@ -275,11 +283,11 @@ export function DeckMapCanvas({
         drawH
       );
     } else {
-      drawDefaultDeckSchematic(ctx);
+      drawDefaultDeckSchematic(ctx, palette.primaryRgb, palette.bg);
     }
 
     // Outer frame border
-    ctx.strokeStyle = "rgba(51, 255, 102, 0.35)";
+    ctx.strokeStyle = `rgba(${palette.primaryRgb}, 0.35)`;
     ctx.lineWidth = 2;
     ctx.strokeRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
 
@@ -367,7 +375,7 @@ export function DeckMapCanvas({
         ctx.beginPath();
         ctx.rect(fog.x, fog.y, fog.width, fog.height);
         ctx.clip();
-        ctx.strokeStyle = "rgba(51, 255, 102, 0.12)";
+        ctx.strokeStyle = `rgba(${palette.primaryRgb}, 0.12)`;
         ctx.lineWidth = 1;
         for (
           let d = -fog.height;
@@ -381,12 +389,12 @@ export function DeckMapCanvas({
         }
         ctx.restore();
 
-        ctx.strokeStyle = "rgba(51, 255, 102, 0.38)";
+        ctx.strokeStyle = `rgba(${palette.primaryRgb}, 0.38)`;
         ctx.lineWidth = 1.5;
         ctx.strokeRect(fog.x, fog.y, fog.width, fog.height);
 
         if (fog.width >= 90 && fog.height >= 40) {
-          ctx.fillStyle = "rgba(51, 255, 102, 0.45)";
+          ctx.fillStyle = `rgba(${palette.primaryRgb}, 0.45)`;
           ctx.font = "bold 11px monospace";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
@@ -397,7 +405,7 @@ export function DeckMapCanvas({
           );
         }
       } else {
-        // Warden view: semi-transparent amber when hidden, faint dashed green when revealed
+        // Warden view: semi-transparent amber when hidden, faint dashed primary when revealed
         ctx.save();
         if (!fog.is_revealed) {
           ctx.fillStyle = "rgba(255, 176, 0, 0.22)";
@@ -419,7 +427,7 @@ export function DeckMapCanvas({
           }
         } else {
           ctx.setLineDash([6, 6]);
-          ctx.strokeStyle = "rgba(51, 255, 102, 0.45)";
+          ctx.strokeStyle = `rgba(${palette.primaryRgb}, 0.45)`;
           ctx.lineWidth = 1.5;
           ctx.strokeRect(fog.x, fog.y, fog.width, fog.height);
         }
@@ -456,26 +464,47 @@ export function DeckMapCanvas({
     mode,
     draggingToken,
     drawingRect,
+    palette,
   ]);
 
-  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
+  // Attach native non-passive wheel listener so zooming over the canvas NEVER scrolls the page
+  const zoomRef = useRef(zoom);
+  const panRef = useRef(pan);
+  useEffect(() => {
+    zoomRef.current = zoom;
+    panRef.current = pan;
+  }, [zoom, pan]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
 
-    const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    const nextZoom = Math.max(0.35, Math.min(3.0, zoom * factor));
-    const scaleRatio = nextZoom / zoom;
+    const onNativeWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
 
-    setZoom(nextZoom);
-    setPan({
-      x: mouseX - (mouseX - pan.x) * scaleRatio,
-      y: mouseY - (mouseY - pan.y) * scaleRatio,
-    });
-  };
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      const currZoom = zoomRef.current;
+      const currPan = panRef.current;
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      const nextZoom = Math.max(0.35, Math.min(3.0, currZoom * factor));
+      const scaleRatio = nextZoom / currZoom;
+
+      setZoom(nextZoom);
+      setPan({
+        x: mouseX - (mouseX - currPan.x) * scaleRatio,
+        y: mouseY - (mouseY - currPan.y) * scaleRatio,
+      });
+    };
+
+    canvas.addEventListener("wheel", onNativeWheel, { passive: false });
+    return () => {
+      canvas.removeEventListener("wheel", onNativeWheel);
+    };
+  }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -635,7 +664,6 @@ export function DeckMapCanvas({
     >
       <canvas
         ref={canvasRef}
-        onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -648,23 +676,23 @@ export function DeckMapCanvas({
       />
 
       {/* Zoom Controls */}
-      <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1 border border-[#33ff66]/35 bg-[#0e130e]/90 p-1">
+      <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1 border border-crt-primary/35 bg-crt-surface/90 p-1">
         <button
           type="button"
           onClick={() => zoomBy(1.2)}
           aria-label="Zoom in"
-          className="crt-btn p-1.5 text-[#33ff66] hover:bg-[#33ff66]/15"
+          className="crt-btn p-1.5 text-crt-primary hover:bg-crt-primary/15"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </button>
-        <span className="px-1.5 text-[10px] tabular-nums text-[#33ff66]/80">
+        <span className="px-1.5 text-[10px] tabular-nums text-crt-primary/80">
           {Math.round(zoom * 100)}%
         </span>
         <button
           type="button"
           onClick={() => zoomBy(0.84)}
           aria-label="Zoom out"
-          className="crt-btn p-1.5 text-[#33ff66] hover:bg-[#33ff66]/15"
+          className="crt-btn p-1.5 text-crt-primary hover:bg-crt-primary/15"
         >
           <ZoomOut className="w-3.5 h-3.5" />
         </button>
@@ -673,14 +701,14 @@ export function DeckMapCanvas({
           onClick={() => resetView()}
           aria-label="Fit deck plan to screen"
           title="Fit deck plan"
-          className="crt-btn p-1.5 border-l border-[#33ff66]/25 text-[#33ff66] hover:bg-[#33ff66]/15"
+          className="crt-btn p-1.5 border-l border-crt-primary/25 text-crt-primary hover:bg-crt-primary/15"
         >
           <Maximize2 className="w-3.5 h-3.5" />
         </button>
       </div>
 
       {imgError && mapUrl && (
-        <div className="absolute top-3 left-3 z-10 border border-[#ffb000]/70 bg-[#0e130e]/90 px-2.5 py-1 text-[10px] uppercase text-[#ffb000]">
+        <div className="absolute top-3 left-3 z-10 border border-[#ffb000]/70 bg-crt-surface/90 px-2.5 py-1 text-[10px] uppercase text-[#ffb000]">
           MAP IMAGE FAILED TO LOAD // SHOWING DEFAULT DECK SCHEMATIC
         </div>
       )}

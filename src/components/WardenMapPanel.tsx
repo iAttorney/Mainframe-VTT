@@ -18,6 +18,7 @@ import {
   DeckMapCanvas,
   type MapEditorTool,
 } from "@/components/DeckMapCanvas";
+import type { CrtTheme } from "@/lib/themes";
 import type { FogBlockRow, TokenRow } from "@/types/mainframe";
 
 const TOKEN_COLORS = [
@@ -31,6 +32,7 @@ const TOKEN_COLORS = [
 interface WardenMapPanelProps {
   roomId: string;
   activeMapUrl: string | null;
+  theme?: CrtTheme;
   tokens: TokenRow[];
   fogBlocks: FogBlockRow[];
   onSetMapUrl: (url: string | null) => Promise<void>;
@@ -57,6 +59,7 @@ interface WardenMapPanelProps {
 export function WardenMapPanel({
   roomId,
   activeMapUrl,
+  theme = "GREEN",
   tokens,
   fogBlocks,
   onSetMapUrl,
@@ -123,13 +126,13 @@ export function WardenMapPanel({
   return (
     <section className="crt-panel p-3 space-y-3">
       {/* Header + Tool Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#33ff66]/25 pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crt-primary/25 pb-2.5">
         <div className="flex items-center gap-2.5">
           <h2 className="text-xs font-bold tracking-[0.18em] uppercase flex items-center gap-2">
             <MapIcon className="w-3.5 h-3.5" />
             TACTICAL DECK PLAN &amp; FOG-OF-WAR
           </h2>
-          <span className="text-[10px] tabular-nums text-[#33ff66]/60 uppercase">
+          <span className="text-[10px] tabular-nums text-crt-primary/60 uppercase">
             {tokens.length} TOKENS // {hiddenFogCount}/{fogBlocks.length} FOG
             HIDDEN
           </span>
@@ -141,8 +144,8 @@ export function WardenMapPanel({
             onClick={() => setTool("MOVE")}
             className={`crt-btn min-h-[32px] px-2.5 border text-[10px] font-bold tracking-wider uppercase inline-flex items-center gap-1.5 ${
               tool === "MOVE"
-                ? "border-[#33ff66] bg-[#33ff66]/18 text-[#33ff66]"
-                : "border-[#33ff66]/30 text-[#33ff66]/65 hover:border-[#33ff66]"
+                ? "border-crt-primary bg-crt-primary/18 text-crt-primary"
+                : "border-crt-primary/30 text-crt-primary/65 hover:border-crt-primary"
             }`}
           >
             <Move className="w-3 h-3" />
@@ -155,7 +158,7 @@ export function WardenMapPanel({
             className={`crt-btn min-h-[32px] px-2.5 border text-[10px] font-bold tracking-wider uppercase inline-flex items-center gap-1.5 ${
               tool === "DRAW_FOG"
                 ? "border-[#ffb000] bg-[#ffb000]/18 text-[#ffb000]"
-                : "border-[#33ff66]/30 text-[#33ff66]/65 hover:border-[#ffb000]"
+                : "border-crt-primary/30 text-crt-primary/65 hover:border-[#ffb000]"
             }`}
           >
             <SquareDashed className="w-3 h-3" />
@@ -168,7 +171,7 @@ export function WardenMapPanel({
             className={`crt-btn min-h-[32px] px-2.5 border text-[10px] font-bold tracking-wider uppercase inline-flex items-center gap-1.5 ${
               tool === "DELETE_FOG"
                 ? "border-[#ff3333] bg-[#ff3333]/18 text-[#ff3333]"
-                : "border-[#33ff66]/30 text-[#33ff66]/65 hover:border-[#ff3333]"
+                : "border-crt-primary/30 text-crt-primary/65 hover:border-[#ff3333]"
             }`}
           >
             <Eraser className="w-3 h-3" />
@@ -180,7 +183,7 @@ export function WardenMapPanel({
               <button
                 type="button"
                 onClick={() => void onSetAllFogRevealed(true)}
-                className="crt-btn min-h-[32px] px-2 border border-[#33ff66]/35 text-[10px] font-bold tracking-wider uppercase text-[#33ff66]/80 hover:border-[#33ff66] inline-flex items-center gap-1"
+                className="crt-btn min-h-[32px] px-2 border border-crt-primary/35 text-[10px] font-bold tracking-wider uppercase text-crt-primary/80 hover:border-crt-primary inline-flex items-center gap-1"
               >
                 <Eye className="w-3 h-3" />
                 REVEAL ALL
@@ -199,7 +202,7 @@ export function WardenMapPanel({
           <Link
             href={`/display?room=${roomId}`}
             target="_blank"
-            className="crt-btn min-h-[32px] px-2.5 border border-[#33ff66]/60 bg-[#33ff66]/12 text-[10px] font-bold tracking-wider uppercase hover:bg-[#33ff66]/22 inline-flex items-center gap-1.5"
+            className="crt-btn min-h-[32px] px-2.5 border border-crt-primary/60 bg-crt-primary/12 text-[10px] font-bold tracking-wider uppercase hover:bg-crt-primary/22 inline-flex items-center gap-1.5"
           >
             OPEN /DISPLAY
             <ExternalLink className="w-3 h-3" />
@@ -209,10 +212,11 @@ export function WardenMapPanel({
 
       {/* Main Split: Interactive Canvas + Controls */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        <div className="lg:col-span-9 border border-[#33ff66]/30 h-[420px] lg:h-[500px] relative">
+        <div className="lg:col-span-9 border border-crt-primary/30 h-[420px] lg:h-[500px] relative">
           <DeckMapCanvas
             mode="warden"
             mapUrl={activeMapUrl}
+            theme={theme}
             tokens={tokens}
             fogBlocks={fogBlocks}
             tool={tool}
@@ -221,7 +225,7 @@ export function WardenMapPanel({
             onToggleFogBlock={(id, next) => void onToggleFogBlock(id, next)}
             onDeleteFogBlock={(id) => void onDeleteFogBlock(id)}
           />
-          <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 border border-[#33ff66]/35 bg-[#0e130e]/85 px-2 py-1 text-[10px] tracking-wider uppercase text-[#33ff66]/80">
+          <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 border border-crt-primary/35 bg-crt-surface/85 px-2 py-1 text-[10px] tracking-wider uppercase text-crt-primary/80">
             {tool === "MOVE"
               ? "DRAG TOKENS TO MOVE // CLICK FOG BLOCKS TO REVEAL OR HIDE // DRAG EMPTY SPACE TO PAN"
               : tool === "DRAW_FOG"
@@ -235,11 +239,11 @@ export function WardenMapPanel({
           {/* External Deck Map URL */}
           <form
             onSubmit={handleApplyMapUrl}
-            className="border border-[#33ff66]/25 bg-[#0a0c0a] p-2.5 space-y-2"
+            className="border border-crt-primary/25 bg-crt-bg p-2.5 space-y-2"
           >
             <label
               htmlFor="warden-map-url"
-              className="text-[10px] tracking-widest uppercase text-[#33ff66]/75 flex items-center gap-1.5"
+              className="text-[10px] tracking-widest uppercase text-crt-primary/75 flex items-center gap-1.5"
             >
               <ImageIcon className="w-3 h-3" />
               DECK MAP IMAGE URL
@@ -250,7 +254,7 @@ export function WardenMapPanel({
               value={mapUrlInput}
               onChange={(e) => setMapUrlInput(e.target.value)}
               placeholder="https://... (leave blank for schematic)"
-              className="w-full min-h-[34px] border border-[#33ff66]/35 bg-[#0e130e] px-2 text-xs text-[#33ff66] placeholder:text-[#33ff66]/30 focus:border-[#33ff66] focus:outline-none"
+              className="w-full min-h-[34px] border border-crt-primary/35 bg-crt-surface px-2 text-xs text-crt-primary placeholder:text-crt-primary/30 focus:border-crt-primary focus:outline-none"
             />
             {mapUrlError && (
               <div className="text-[10px] text-[#ff3333]">{mapUrlError}</div>
@@ -258,7 +262,7 @@ export function WardenMapPanel({
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="submit"
-                className="crt-btn min-h-[32px] border border-[#33ff66]/60 bg-[#33ff66]/12 text-[10px] font-bold tracking-wider uppercase hover:bg-[#33ff66]/22"
+                className="crt-btn min-h-[32px] border border-crt-primary/60 bg-crt-primary/12 text-[10px] font-bold tracking-wider uppercase hover:bg-crt-primary/22"
               >
                 SET MAP
               </button>
@@ -269,7 +273,7 @@ export function WardenMapPanel({
                   setMapUrlError(null);
                   void onSetMapUrl(null);
                 }}
-                className="crt-btn min-h-[32px] border border-[#33ff66]/25 text-[10px] font-bold tracking-wider uppercase text-[#33ff66]/70 hover:border-[#33ff66]"
+                className="crt-btn min-h-[32px] border border-crt-primary/25 text-[10px] font-bold tracking-wider uppercase text-crt-primary/70 hover:border-crt-primary"
               >
                 DEFAULT
               </button>
@@ -279,11 +283,11 @@ export function WardenMapPanel({
           {/* Add Token */}
           <form
             onSubmit={handleAddToken}
-            className="border border-[#33ff66]/25 bg-[#0a0c0a] p-2.5 space-y-2"
+            className="border border-crt-primary/25 bg-crt-bg p-2.5 space-y-2"
           >
             <label
               htmlFor="warden-token-label"
-              className="block text-[10px] tracking-widest uppercase text-[#33ff66]/75"
+              className="block text-[10px] tracking-widest uppercase text-crt-primary/75"
             >
               SPAWN MAP TOKEN
             </label>
@@ -293,7 +297,7 @@ export function WardenMapPanel({
               value={tokenLabel}
               onChange={(e) => setTokenLabel(e.target.value)}
               placeholder="E.G. VASQUEZ / XENO"
-              className="w-full min-h-[34px] border border-[#33ff66]/35 bg-[#0e130e] px-2 text-xs text-[#33ff66] uppercase placeholder:text-[#33ff66]/30 focus:border-[#33ff66] focus:outline-none"
+              className="w-full min-h-[34px] border border-crt-primary/35 bg-crt-surface px-2 text-xs text-crt-primary uppercase placeholder:text-crt-primary/30 focus:border-crt-primary focus:outline-none"
             />
             <div className="flex items-center gap-1.5">
               {TOKEN_COLORS.map((c) => (
@@ -315,7 +319,7 @@ export function WardenMapPanel({
             <button
               type="submit"
               disabled={!tokenLabel.trim()}
-              className="crt-btn w-full min-h-[34px] border border-[#33ff66]/65 bg-[#33ff66]/14 text-[10px] font-bold tracking-wider uppercase hover:bg-[#33ff66]/24 disabled:opacity-35 inline-flex items-center justify-center gap-1.5"
+              className="crt-btn w-full min-h-[34px] border border-crt-primary/65 bg-crt-primary/14 text-[10px] font-bold tracking-wider uppercase hover:bg-crt-primary/24 disabled:opacity-35 inline-flex items-center justify-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
               ADD TOKEN
@@ -323,12 +327,12 @@ export function WardenMapPanel({
           </form>
 
           {/* Token Roster */}
-          <div className="border border-[#33ff66]/25 bg-[#0a0c0a] p-2.5 space-y-1.5">
-            <div className="text-[10px] tracking-widest uppercase text-[#33ff66]/65">
+          <div className="border border-crt-primary/25 bg-crt-bg p-2.5 space-y-1.5">
+            <div className="text-[10px] tracking-widest uppercase text-crt-primary/65">
               ACTIVE TOKENS ({tokens.length})
             </div>
             {tokens.length === 0 ? (
-              <div className="text-[11px] text-[#33ff66]/45 py-2 text-center uppercase">
+              <div className="text-[11px] text-crt-primary/45 py-2 text-center uppercase">
                 NO TOKENS ON DECK
               </div>
             ) : (
@@ -336,7 +340,7 @@ export function WardenMapPanel({
                 {tokens.map((t) => (
                   <div
                     key={t.id}
-                    className="flex items-center justify-between gap-2 border border-[#33ff66]/20 bg-[#0e130e] px-2 py-1 text-xs"
+                    className="flex items-center justify-between gap-2 border border-crt-primary/20 bg-crt-surface px-2 py-1 text-xs"
                   >
                     <span className="flex items-center gap-2 min-w-0">
                       <span
@@ -351,7 +355,7 @@ export function WardenMapPanel({
                       type="button"
                       onClick={() => void onDeleteToken(t.id)}
                       aria-label={`Delete token ${t.label}`}
-                      className="text-[#33ff66]/55 hover:text-[#ff3333] p-0.5"
+                      className="text-crt-primary/55 hover:text-[#ff3333] p-0.5"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
