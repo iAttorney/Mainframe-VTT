@@ -58,12 +58,21 @@ function DisplayScreenInner() {
     return () => window.clearInterval(timer);
   }, [room?.countdown_end_at]);
 
+  const isTimerPaused = Boolean(
+    !room?.countdown_end_at && (room?.countdown_paused_remaining ?? 0) > 0
+  );
+
   const remainingSeconds = useMemo(() => {
-    if (!room?.countdown_end_at) return 0;
-    const end = new Date(room.countdown_end_at).getTime();
-    if (Number.isNaN(end)) return 0;
-    return Math.max(0, Math.ceil((end - nowMs) / 1000));
-  }, [room?.countdown_end_at, nowMs]);
+    if (room?.countdown_end_at) {
+      const end = new Date(room.countdown_end_at).getTime();
+      if (Number.isNaN(end)) return 0;
+      return Math.max(0, Math.ceil((end - nowMs) / 1000));
+    }
+    if ((room?.countdown_paused_remaining ?? 0) > 0) {
+      return room!.countdown_paused_remaining!;
+    }
+    return 0;
+  }, [room?.countdown_end_at, room?.countdown_paused_remaining, nowMs]);
 
   const latestBroadcast = useMemo(
     () =>
@@ -205,17 +214,21 @@ function DisplayScreenInner() {
             />
           )}
 
-          {/* Large Countdown Timer Overlay when active */}
+          {/* Large Countdown Timer Overlay when active or paused */}
           {remainingSeconds > 0 && (
             <div
               className={`pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-10 border-2 px-6 py-3 text-center backdrop-blur-xs ${
-                remainingSeconds <= 60 || isRedAlert
-                  ? "border-[#ff3333] bg-crt-bg/90 text-[#ff3333] crt-glow-red"
-                  : "border-[#ffb000] bg-crt-bg/90 text-[#ffb000] crt-glow-amber"
+                isTimerPaused
+                  ? "border-[#ffb000] bg-crt-bg/90 text-[#ffb000] crt-glow-amber"
+                  : remainingSeconds <= 60 || isRedAlert
+                    ? "border-[#ff3333] bg-crt-bg/90 text-[#ff3333] crt-glow-red"
+                    : "border-[#ffb000] bg-crt-bg/90 text-[#ffb000] crt-glow-amber"
               }`}
             >
               <div className="text-[10px] font-bold tracking-[0.28em] uppercase opacity-85">
-                CRITICAL COUNTDOWN
+                {isTimerPaused
+                  ? "CRITICAL COUNTDOWN // PAUSED"
+                  : "CRITICAL COUNTDOWN"}
               </div>
               <div className="text-4xl sm:text-5xl font-bold tracking-[0.16em] tabular-nums leading-none mt-1">
                 {formatCountdown(remainingSeconds)}

@@ -16,6 +16,7 @@ import type {
   FogBlockRow,
   HandoutCategory,
   HandoutRow,
+  NpcEntityType,
   NpcRow,
   PrepPackJson,
   RoomRow,
@@ -632,11 +633,36 @@ export function useRoomSync(roomId: string | null) {
   const setCountdownEndAt = useCallback(
     async (countdown_end_at: string | null) => {
       if (!roomId) return;
-      setRoom((prev) => (prev ? { ...prev, countdown_end_at } : prev));
+      setRoom((prev) =>
+        prev
+          ? { ...prev, countdown_end_at, countdown_paused_remaining: null }
+          : prev
+      );
       const supabase = getSupabaseClient();
       const { error: err } = await supabase
         .from("rooms")
-        .update({ countdown_end_at })
+        .update({ countdown_end_at, countdown_paused_remaining: null })
+        .eq("id", roomId);
+      if (err) setError(err.message);
+    },
+    [roomId]
+  );
+
+  const setCountdownState = useCallback(
+    async (
+      countdown_end_at: string | null,
+      countdown_paused_remaining: number | null
+    ) => {
+      if (!roomId) return;
+      setRoom((prev) =>
+        prev
+          ? { ...prev, countdown_end_at, countdown_paused_remaining }
+          : prev
+      );
+      const supabase = getSupabaseClient();
+      const { error: err } = await supabase
+        .from("rooms")
+        .update({ countdown_end_at, countdown_paused_remaining })
         .eq("id", roomId);
       if (err) setError(err.message);
     },
@@ -821,6 +847,65 @@ export function useRoomSync(roomId: string | null) {
     []
   );
 
+  const setCrewTerminalDisabled = useCallback(
+    async (crewId: string, terminal_disabled: boolean) => {
+      setCrew((prev) =>
+        prev.map((member) =>
+          member.id === crewId ? { ...member, terminal_disabled } : member
+        )
+      );
+      const supabase = getSupabaseClient();
+      const { error: err } = await supabase
+        .from("crew_members")
+        .update({ terminal_disabled })
+        .eq("id", crewId);
+      if (err) setError(err.message);
+    },
+    []
+  );
+
+  const updateCrewVitals = useCallback(
+    async (
+      crewId: string,
+      patch: { hp?: number; max_hp?: number; stress?: number }
+    ) => {
+      const cleaned: { hp?: number; max_hp?: number; stress?: number } = {};
+      if (typeof patch.max_hp === "number" && Number.isFinite(patch.max_hp)) {
+        cleaned.max_hp = Math.max(1, Math.round(patch.max_hp));
+      }
+      if (typeof patch.hp === "number" && Number.isFinite(patch.hp)) {
+        cleaned.hp = Math.max(0, Math.round(patch.hp));
+      }
+      if (typeof patch.stress === "number" && Number.isFinite(patch.stress)) {
+        cleaned.stress = Math.max(0, Math.round(patch.stress));
+      }
+      if (Object.keys(cleaned).length === 0) return;
+
+      setCrew((prev) =>
+        prev.map((member) =>
+          member.id === crewId ? { ...member, ...cleaned } : member
+        )
+      );
+      const supabase = getSupabaseClient();
+      const { error: err } = await supabase
+        .from("crew_members")
+        .update(cleaned)
+        .eq("id", crewId);
+      if (err) setError(err.message);
+    },
+    []
+  );
+
+  const removeCrewMember = useCallback(async (crewId: string) => {
+    setCrew((prev) => prev.filter((member) => member.id !== crewId));
+    const supabase = getSupabaseClient();
+    const { error: err } = await supabase
+      .from("crew_members")
+      .delete()
+      .eq("id", crewId);
+    if (err) setError(err.message);
+  }, []);
+
   const sendTransmission = useCallback(
     async (input: {
       target_crew_id: string | null;
@@ -857,9 +942,12 @@ export function useRoomSync(roomId: string | null) {
   const addNpc = useCallback(
     async (input: {
       name: string;
+      entity_type?: NpcEntityType;
       role: string;
       location: string;
       status?: CrewStatus;
+      hp?: number;
+      max_hp?: number;
       public_notes?: string;
       secret_notes?: string;
       token_color?: string;
@@ -867,15 +955,20 @@ export function useRoomSync(roomId: string | null) {
       if (!roomId) return;
       const name = input.name.trim().toUpperCase();
       if (!name) return;
+      const maxHp = Math.max(1, Math.round(input.max_hp ?? input.hp ?? 10));
+      const hp = Math.max(0, Math.round(input.hp ?? maxHp));
       const supabase = getSupabaseClient();
       const { data, error: err } = await supabase
         .from("npcs")
         .insert({
           room_id: roomId,
           name,
+          entity_type: input.entity_type ?? "NPC",
           role: input.role.trim().toUpperCase() || "CREW",
           location: input.location.trim().toUpperCase() || "UNKNOWN",
           status: input.status ?? "ACTIVE",
+          hp,
+          max_hp: maxHp,
           public_notes: input.public_notes?.trim() ?? "",
           secret_notes: input.secret_notes?.trim() ?? "",
           token_color: input.token_color || "#ffb000",
@@ -894,6 +987,56 @@ export function useRoomSync(roomId: string | null) {
       }
     },
     [roomId]
+  );
+
+  const updateNpc = useCallback(
+    async (
+      npcId: string,
+      patch: Partial<
+        Pick<
+          NpcRow,
+          | "name"
+          | "entity_type"
+          | "role"
+          | "location"
+          | "status"
+          | "hp"
+          | "max_hp"
+          | "public_notes"
+          | "secret_notes"
+          | "token_color"
+        >
+      >
+    ) => {
+      const cleaned: typeof patch = { ...patch };
+      if (typeof cleaned.max_hp === "number" && Number.isFinite(cleaned.max_hp)) {
+        cleaned.max_hp = Math.max(1, Math.round(cleaned.max_hp));
+      }
+      if (typeof cleaned.hp === "number" && Number.isFinite(cleaned.hp)) {
+        cleaned.hp = Math.max(0, Math.round(cleaned.hp));
+      }
+      if (typeof cleaned.name === "string") {
+        cleaned.name = cleaned.name.trim().toUpperCase();
+      }
+      if (typeof cleaned.role === "string") {
+        cleaned.role = cleaned.role.trim().toUpperCase();
+      }
+      if (typeof cleaned.location === "string") {
+        cleaned.location = cleaned.location.trim().toUpperCase();
+      }
+      if (Object.keys(cleaned).length === 0) return;
+
+      setNpcs((prev) =>
+        prev.map((n) => (n.id === npcId ? { ...n, ...cleaned } : n))
+      );
+      const supabase = getSupabaseClient();
+      const { error: err } = await supabase
+        .from("npcs")
+        .update(cleaned)
+        .eq("id", npcId);
+      if (err) setError(err.message);
+    },
+    []
   );
 
   const updateNpcStatus = useCallback(
@@ -1024,16 +1167,23 @@ export function useRoomSync(roomId: string | null) {
       if (Array.isArray(pack.npcs) && pack.npcs.length > 0) {
         const npcRows = pack.npcs
           .filter((n) => n?.name?.trim())
-          .map((n) => ({
-            room_id: roomId,
-            name: n.name.trim().toUpperCase(),
-            role: (n.role || "CREW").trim().toUpperCase(),
-            location: (n.location || "UNKNOWN").trim().toUpperCase(),
-            status: n.status || "ACTIVE",
-            public_notes: n.public_notes || "",
-            secret_notes: n.secret_notes || "",
-            token_color: n.token_color || "#ffb000",
-          }));
+          .map((n) => {
+            const maxHp = Math.max(1, Math.round(n.max_hp ?? n.hp ?? 10));
+            const hp = Math.max(0, Math.round(n.hp ?? maxHp));
+            return {
+              room_id: roomId,
+              name: n.name.trim().toUpperCase(),
+              entity_type: n.entity_type === "MONSTER" ? "MONSTER" : "NPC",
+              role: (n.role || "CREW").trim().toUpperCase(),
+              location: (n.location || "UNKNOWN").trim().toUpperCase(),
+              status: n.status || "ACTIVE",
+              hp,
+              max_hp: maxHp,
+              public_notes: n.public_notes || "",
+              secret_notes: n.secret_notes || "",
+              token_color: n.token_color || "#ffb000",
+            };
+          });
         if (npcRows.length > 0) {
           await supabase.from("npcs").insert(npcRows);
         }
@@ -1147,8 +1297,12 @@ export function useRoomSync(roomId: string | null) {
     setAlertStatus,
     setRoomTheme,
     setCountdownEndAt,
+    setCountdownState,
     setActiveMapUrl,
     setCrewStatus,
+    setCrewTerminalDisabled,
+    updateCrewVitals,
+    removeCrewMember,
     sendTransmission,
     markTransmissionRead,
     submitQuery,
@@ -1161,6 +1315,7 @@ export function useRoomSync(roomId: string | null) {
     deleteFogBlock,
     setAllFogRevealed,
     addNpc,
+    updateNpc,
     updateNpcStatus,
     deleteNpc,
     addHandout,

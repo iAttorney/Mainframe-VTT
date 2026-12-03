@@ -4,9 +4,11 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  Ban,
   Eye,
   EyeOff,
   FileText,
+  Heart,
   Lock,
   LogOut,
   Radio,
@@ -15,6 +17,7 @@ import {
   Terminal as TerminalIcon,
   Users,
   X,
+  Zap,
   ZoomIn,
 } from "lucide-react";
 import { AlertBadge } from "@/components/AlertBadge";
@@ -118,17 +121,29 @@ function PlayDatapadInner() {
     return () => window.clearInterval(timer);
   }, [room?.countdown_end_at]);
 
+  const isTimerPaused = Boolean(
+    !room?.countdown_end_at && (room?.countdown_paused_remaining ?? 0) > 0
+  );
+
   const remainingSeconds = useMemo(() => {
-    if (!room?.countdown_end_at) return 0;
-    const end = new Date(room.countdown_end_at).getTime();
-    if (Number.isNaN(end)) return 0;
-    return Math.max(0, Math.ceil((end - nowMs) / 1000));
-  }, [room?.countdown_end_at, nowMs]);
+    if (room?.countdown_end_at) {
+      const end = new Date(room.countdown_end_at).getTime();
+      if (Number.isNaN(end)) return 0;
+      return Math.max(0, Math.ceil((end - nowMs) / 1000));
+    }
+    if ((room?.countdown_paused_remaining ?? 0) > 0) {
+      return room!.countdown_paused_remaining!;
+    }
+    return 0;
+  }, [room?.countdown_end_at, room?.countdown_paused_remaining, nowMs]);
 
   const liveCrewMember = useMemo(
     () => crew.find((c) => c.id === session?.crewId) ?? null,
     [crew, session?.crewId]
   );
+
+  const isTerminalDisabled = Boolean(liveCrewMember?.terminal_disabled);
+  const wasRemovedByWarden = Boolean(!loading && room && session && !liveCrewMember);
 
   // Public shipwide broadcasts, public handouts, and this crew member's terminal queries
   const terminalFeed = useMemo<TerminalFeedItem[]>(() => {
@@ -249,7 +264,9 @@ function PlayDatapadInner() {
 
   const handleSubmitQuery = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!session || !commandInput.trim() || sendingQuery) return;
+    if (!session || !commandInput.trim() || sendingQuery || isTerminalDisabled) {
+      return;
+    }
     const senderName = liveCrewMember?.char_name ?? session.charName;
     const prompt = commandInput;
     setCommandInput("");
@@ -403,6 +420,35 @@ function PlayDatapadInner() {
     );
   }
 
+  if (wasRemovedByWarden) {
+    return (
+      <div className="min-h-dvh w-full bg-crt-bg flex items-center justify-center p-4">
+        <div className="w-full max-w-md crt-panel-red p-6 space-y-4 text-center">
+          <Ban className="w-8 h-8 mx-auto text-[#ff3333]" />
+          <div className="space-y-1">
+            <div className="text-[10px] tracking-[0.22em] text-[#ff3333]/80 uppercase">
+              ERR 410 // UPLINK REVOKED
+            </div>
+            <h1 className="text-base font-bold tracking-[0.14em] uppercase text-[#ff3333] crt-glow-red">
+              REMOVED FROM CREW MANIFEST
+            </h1>
+          </div>
+          <p className="text-xs text-crt-primary/80 leading-relaxed">
+            Your datapad session has been terminated by the Warden. Return to
+            the uplink screen to reconnect.
+          </p>
+          <button
+            type="button"
+            onClick={handleDisconnect}
+            className="crt-btn w-full min-h-[44px] border border-[#ff3333] bg-[#ff3333]/18 text-[#ff3333] text-xs font-bold tracking-[0.16em] uppercase hover:bg-[#ff3333]/28"
+          >
+            RETURN TO UPLINK SCREEN
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const alertStatus = room?.alert_status ?? "NORMAL";
   const alertBorderClass =
     alertStatus === "RED"
@@ -414,6 +460,9 @@ function PlayDatapadInner() {
   const displayName = liveCrewMember?.char_name ?? session.charName;
   const displayRole = liveCrewMember?.role_title ?? session.roleTitle;
   const displayStatus = liveCrewMember?.status ?? "ACTIVE";
+  const displayHp = liveCrewMember?.hp ?? 10;
+  const displayMaxHp = Math.max(1, liveCrewMember?.max_hp ?? 10);
+  const displayStress = liveCrewMember?.stress ?? 2;
 
   return (
     <div className="min-h-dvh lg:h-dvh w-full bg-crt-bg flex justify-center lg:overflow-hidden">
@@ -451,8 +500,42 @@ function PlayDatapadInner() {
                     </span>
                   )}
                 </div>
-                <div className="mt-0.5 text-sm lg:text-base font-bold tracking-wide text-crt-primary crt-glow uppercase truncate">
-                  {displayName}
+                <div className="mt-0.5 flex items-center gap-2 flex-wrap">
+                  <span className="text-sm lg:text-base font-bold tracking-wide text-crt-primary crt-glow uppercase truncate">
+                    {displayName}
+                  </span>
+                  <span className="inline-flex items-center gap-2 text-[10px] font-bold tracking-wider uppercase tabular-nums">
+                    <span
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 border ${
+                        displayHp <= 0
+                          ? "border-[#ff3333]/70 bg-[#ff3333]/15 text-[#ff3333]"
+                          : displayHp <= Math.ceil(displayMaxHp * 0.35)
+                            ? "border-[#ffb000]/70 bg-[#ffb000]/12 text-[#ffb000]"
+                            : "border-crt-primary/35 bg-crt-bg text-crt-primary/90"
+                      }`}
+                    >
+                      <Heart className="w-2.5 h-2.5 text-[#ff3333]" />
+                      {displayHp}/{displayMaxHp}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 border ${
+                        displayStress >= 12
+                          ? "border-[#ff3333]/70 bg-[#ff3333]/15 text-[#ff3333]"
+                          : displayStress >= 6
+                            ? "border-[#ffb000]/70 bg-[#ffb000]/12 text-[#ffb000]"
+                            : "border-crt-primary/35 bg-crt-bg text-crt-primary/90"
+                      }`}
+                    >
+                      <Zap className="w-2.5 h-2.5 text-[#ffb000]" />
+                      STR {displayStress}
+                    </span>
+                  </span>
+                  {isTerminalDisabled && (
+                    <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase border border-[#ff3333]/75 bg-[#ff3333]/18 text-[#ff3333] inline-flex items-center gap-1">
+                      <Ban className="w-2.5 h-2.5" />
+                      TERM LOCKED
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -461,12 +544,15 @@ function PlayDatapadInner() {
               {remainingSeconds > 0 && (
                 <span
                   className={`hidden sm:inline-flex items-center border px-2 py-0.5 text-xs font-bold tracking-widest tabular-nums ${
-                    remainingSeconds <= 60 || alertStatus === "RED"
-                      ? "border-[#ff3333] bg-[#ff3333]/15 text-[#ff3333] animate-crt-pulse"
-                      : "border-[#ffb000]/75 bg-[#ffb000]/12 text-[#ffb000]"
+                    isTimerPaused
+                      ? "border-[#ffb000]/75 bg-[#ffb000]/12 text-[#ffb000]"
+                      : remainingSeconds <= 60 || alertStatus === "RED"
+                        ? "border-[#ff3333] bg-[#ff3333]/15 text-[#ff3333] animate-crt-pulse"
+                        : "border-[#ffb000]/75 bg-[#ffb000]/12 text-[#ffb000]"
                   }`}
                 >
-                  T-{formatCountdown(remainingSeconds)}
+                  {isTimerPaused ? "PAUSED " : "T-"}
+                  {formatCountdown(remainingSeconds)}
                 </span>
               )}
               <ConnectionPill state={connectionState} onResync={manualResync} />
@@ -661,43 +747,63 @@ function PlayDatapadInner() {
                 onSubmit={handleSubmitQuery}
                 className="sticky bottom-[56px] lg:static z-10 shrink-0 border-t border-crt-primary/30 bg-crt-surface px-2.5 lg:px-5 py-2 lg:py-3"
               >
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 flex items-center border border-crt-primary/40 bg-crt-bg px-2.5 lg:px-3 min-h-[44px] focus-within:border-crt-primary">
-                    <span
-                      className="text-sm font-bold text-crt-primary mr-2 select-none"
-                      aria-hidden="true"
-                    >
-                      &gt;
-                    </span>
-                    <label htmlFor="terminal-command-input" className="sr-only">
-                      Query ship mainframe
-                    </label>
-                    <input
-                      id="terminal-command-input"
-                      type="text"
-                      value={commandInput}
-                      onChange={(e) => setCommandInput(e.target.value)}
-                      placeholder="QUERY MAINFRAME (E.G. DIAGNOSTIC AIRLOCK_04)..."
-                      autoComplete="off"
-                      spellCheck={false}
-                      className="w-full bg-transparent text-sm text-crt-primary placeholder:text-crt-primary/40 focus:outline-none"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={!commandInput.trim() || sendingQuery}
-                    className="crt-btn min-h-[44px] min-w-[52px] lg:px-5 border border-crt-primary bg-crt-primary/15 text-crt-primary hover:bg-crt-primary/25 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-xs font-bold tracking-wider uppercase"
-                    aria-label="Send query to mainframe"
+                {isTerminalDisabled ? (
+                  <div
+                    role="alert"
+                    className="border border-[#ff3333]/70 bg-[#ff3333]/12 px-3 py-2.5 text-xs font-bold tracking-wider text-[#ff3333] uppercase flex items-center justify-between gap-2"
                   >
-                    <Send className="w-4 h-4" />
-                    <span className="hidden lg:inline">TRANSMIT</span>
-                  </button>
-                </div>
-                {hasPendingQuery && (
-                  <div className="mt-1.5 flex items-center justify-between text-[10px] tracking-wider text-[#ffb000]/90 uppercase">
-                    <span>UPLINK QUEUED // STANDBY FOR MAINFRAME REPLY</span>
-                    <span className="animate-crt-pulse">TX ACTIVE</span>
+                    <span className="flex items-center gap-2">
+                      <Ban className="w-4 h-4 shrink-0" />
+                      ERR 403 // TERMINAL UPLINK DISABLED BY MAINFRAME OVERRIDE
+                    </span>
+                    <span className="text-[10px] shrink-0">LOCKED</span>
                   </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 flex items-center border border-crt-primary/40 bg-crt-bg px-2.5 lg:px-3 min-h-[44px] focus-within:border-crt-primary">
+                        <span
+                          className="text-sm font-bold text-crt-primary mr-2 select-none"
+                          aria-hidden="true"
+                        >
+                          &gt;
+                        </span>
+                        <label
+                          htmlFor="terminal-command-input"
+                          className="sr-only"
+                        >
+                          Query ship mainframe
+                        </label>
+                        <input
+                          id="terminal-command-input"
+                          type="text"
+                          value={commandInput}
+                          onChange={(e) => setCommandInput(e.target.value)}
+                          placeholder="QUERY MAINFRAME (E.G. DIAGNOSTIC AIRLOCK_04)..."
+                          autoComplete="off"
+                          spellCheck={false}
+                          className="w-full bg-transparent text-sm text-crt-primary placeholder:text-crt-primary/40 focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={!commandInput.trim() || sendingQuery}
+                        className="crt-btn min-h-[44px] min-w-[52px] lg:px-5 border border-crt-primary bg-crt-primary/15 text-crt-primary hover:bg-crt-primary/25 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-xs font-bold tracking-wider uppercase"
+                        aria-label="Send query to mainframe"
+                      >
+                        <Send className="w-4 h-4" />
+                        <span className="hidden lg:inline">TRANSMIT</span>
+                      </button>
+                    </div>
+                    {hasPendingQuery && (
+                      <div className="mt-1.5 flex items-center justify-between text-[10px] tracking-wider text-[#ffb000]/90 uppercase">
+                        <span>
+                          UPLINK QUEUED // STANDBY FOR MAINFRAME REPLY
+                        </span>
+                        <span className="animate-crt-pulse">TX ACTIVE</span>
+                      </div>
+                    )}
+                  </>
                 )}
               </form>
             </section>

@@ -4,6 +4,8 @@ export type AlertStatus = "NORMAL" | "AMBER" | "RED";
 
 export type CrewStatus = "ACTIVE" | "COMPROMISED" | "MIA" | "KIA";
 
+export type NpcEntityType = "NPC" | "MONSTER";
+
 export type TransmissionCategory =
   | "BROADCAST"
   | "DIRECTIVE"
@@ -22,6 +24,7 @@ export interface RoomRow {
   alert_status: AlertStatus;
   theme?: CrtTheme;
   countdown_end_at: string | null;
+  countdown_paused_remaining?: number | null;
   created_at: string;
 }
 
@@ -32,6 +35,10 @@ export interface CrewMember {
   char_name: string;
   role_title: string;
   status: CrewStatus;
+  terminal_disabled?: boolean;
+  hp?: number;
+  max_hp?: number;
+  stress?: number;
   created_at: string;
 }
 
@@ -51,9 +58,12 @@ export interface NpcRow {
   id: string;
   room_id: string;
   name: string;
+  entity_type?: NpcEntityType;
   role: string;
   location: string;
   status: CrewStatus;
+  hp?: number;
+  max_hp?: number;
   public_notes: string;
   secret_notes: string;
   token_color: string;
@@ -79,9 +89,12 @@ export interface PrepPackJson {
   scenario_prompt?: string;
   npcs: Array<{
     name: string;
+    entity_type?: NpcEntityType;
     role: string;
     location: string;
     status: CrewStatus;
+    hp?: number;
+    max_hp?: number;
     public_notes: string;
     secret_notes: string;
     token_color: string;

@@ -4,10 +4,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Ban,
   ExternalLink,
+  Heart,
   Lock,
   LogOut,
+  Minus,
+  Pause,
   Play,
+  Plus,
   QrCode,
   Radio,
   RotateCcw,
@@ -16,8 +21,10 @@ import {
   Sparkles,
   Square,
   Terminal as TerminalIcon,
+  Trash2,
   Users,
   Volume2,
+  Zap,
 } from "lucide-react";
 import { AlertBadge } from "@/components/AlertBadge";
 import { ConnectionPill } from "@/components/ConnectionPill";
@@ -107,6 +114,9 @@ export default function WardenPage() {
 
   // Local 1s tick for synced countdown_end_at display
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [confirmRemoveCrewId, setConfirmRemoveCrewId] = useState<string | null>(
+    null
+  );
 
   useEffect(() => {
     setSession(loadWardenSession());
@@ -128,9 +138,12 @@ export default function WardenPage() {
     connectionState,
     setAlertStatus,
     setRoomTheme,
-    setCountdownEndAt,
+    setCountdownState,
     setActiveMapUrl,
     setCrewStatus,
+    setCrewTerminalDisabled,
+    updateCrewVitals,
+    removeCrewMember,
     sendTransmission,
     resolveQuery,
     addToken,
@@ -141,6 +154,7 @@ export default function WardenPage() {
     deleteFogBlock,
     setAllFogRevealed,
     addNpc,
+    updateNpc,
     updateNpcStatus,
     deleteNpc,
     addHandout,
@@ -160,12 +174,23 @@ export default function WardenPage() {
     return () => window.clearInterval(interval);
   }, [room?.countdown_end_at]);
 
+  const isTimerPaused = Boolean(
+    !room?.countdown_end_at && (room?.countdown_paused_remaining ?? 0) > 0
+  );
+
   const remainingSeconds = useMemo(() => {
-    if (!room?.countdown_end_at) return 0;
-    const end = new Date(room.countdown_end_at).getTime();
-    if (Number.isNaN(end)) return 0;
-    return Math.max(0, Math.ceil((end - nowMs) / 1000));
-  }, [room?.countdown_end_at, nowMs]);
+    if (room?.countdown_end_at) {
+      const end = new Date(room.countdown_end_at).getTime();
+      if (Number.isNaN(end)) return 0;
+      return Math.max(0, Math.ceil((end - nowMs) / 1000));
+    }
+    if ((room?.countdown_paused_remaining ?? 0) > 0) {
+      return room!.countdown_paused_remaining!;
+    }
+    return 0;
+  }, [room?.countdown_end_at, room?.countdown_paused_remaining, nowMs]);
+
+  const isTimerRunning = Boolean(room?.countdown_end_at && remainingSeconds > 0);
 
   const pendingQueries = useMemo(
     () =>
@@ -233,7 +258,7 @@ export default function WardenPage() {
             "PRELOADED SHIP NPCS (HIDDEN CONTEXT):",
             ...npcs.map(
               (n) =>
-                `- ${n.name} (${n.role}) | LOC: ${n.location} | STATUS: ${n.status}` +
+                `- [${n.entity_type ?? "NPC"}] ${n.name} (${n.role}) | LOC: ${n.location} | STATUS: ${n.status} | HP: ${n.hp ?? 10}/${n.max_hp ?? 10}` +
                 (n.public_notes ? ` | PUBLIC: ${n.public_notes}` : "") +
                 (n.secret_notes ? ` | SECRET: ${n.secret_notes}` : "")
             ),
@@ -389,7 +414,48 @@ export default function WardenPage() {
   const handleStartCountdown = (minutes: number) => {
     const endIso = new Date(Date.now() + minutes * 60 * 1000).toISOString();
     setNowMs(Date.now());
-    void setCountdownEndAt(endIso);
+    void setCountdownState(endIso, null);
+  };
+
+  const handleTogglePauseCountdown = () => {
+    if (isTimerRunning) {
+      void setCountdownState(null, remainingSeconds);
+    } else if (isTimerPaused && remainingSeconds > 0) {
+      const endIso = new Date(Date.now() + remainingSeconds * 1000).toISOString();
+      setNowMs(Date.now());
+      void setCountdownState(endIso, null);
+    }
+  };
+
+  const handleAddCountdownSeconds = (deltaSeconds: number) => {
+    if (isTimerRunning && room?.countdown_end_at) {
+      const currentEnd = new Date(room.countdown_end_at).getTime();
+      const baseMs = Number.isNaN(currentEnd)
+        ? Date.now()
+        : Math.max(Date.now(), currentEnd);
+      const endIso = new Date(baseMs + deltaSeconds * 1000).toISOString();
+      setNowMs(Date.now());
+      void setCountdownState(endIso, null);
+      return;
+    }
+    const nextRemaining = Math.max(
+      0,
+      (room?.countdown_paused_remaining ?? 0) + deltaSeconds
+    );
+    void setCountdownState(null, nextRemaining);
+  };
+
+  const handleClearCountdown = () => {
+    void setCountdownState(null, null);
+  };
+
+  const handleRemoveCrew = async (crewId: string) => {
+    if (txTarget === crewId) {
+      setTxTarget("ALL");
+      setTxCategory("BROADCAST");
+    }
+    setConfirmRemoveCrewId(null);
+    await removeCrewMember(crewId);
   };
 
   const handleSendTransmission = async (e: React.FormEvent) => {
@@ -667,50 +733,245 @@ export default function WardenPage() {
               </div>
             ) : (
               <div className="space-y-2.5">
-                {crew.map((member) => (
-                  <div
-                    key={member.id}
-                    className="border border-crt-primary/22 bg-crt-bg p-2.5 space-y-2"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold tracking-wide uppercase truncate">
-                          {member.char_name}
+                {crew.map((member) => {
+                  const hp = member.hp ?? 10;
+                  const maxHp = Math.max(1, member.max_hp ?? 10);
+                  const stress = member.stress ?? 2;
+                  const termDisabled = Boolean(member.terminal_disabled);
+                  const hpPct = Math.min(100, Math.max(0, Math.round((hp / maxHp) * 100)));
+                  const confirmingRemove = confirmRemoveCrewId === member.id;
+
+                  return (
+                    <div
+                      key={member.id}
+                      className={`border bg-crt-bg p-2.5 space-y-2 ${
+                        termDisabled
+                          ? "border-[#ff3333]/55"
+                          : "border-crt-primary/22"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold tracking-wide uppercase truncate flex items-center gap-1.5">
+                            <span className="truncate">{member.char_name}</span>
+                            {termDisabled && (
+                              <span className="px-1 py-0.25 text-[8px] font-bold border border-[#ff3333]/75 bg-[#ff3333]/18 text-[#ff3333] shrink-0">
+                                TERM OFF
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] tracking-wider text-crt-primary/60 uppercase">
+                            {member.role_title} // {member.player_name}
+                          </div>
                         </div>
-                        <div className="text-[10px] tracking-wider text-crt-primary/60 uppercase">
-                          {member.role_title} // {member.player_name}
+                        <span
+                          className={`px-1.5 py-0.5 text-[10px] font-bold uppercase border shrink-0 ${statusStyle(
+                            member.status
+                          )}`}
+                        >
+                          {member.status}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1">
+                        {CREW_STATUSES.map((st) => {
+                          const active = member.status === st;
+                          return (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={() => void setCrewStatus(member.id, st)}
+                              className={`crt-btn py-1 text-[9px] font-bold tracking-wider uppercase border ${
+                                active
+                                  ? statusStyle(st)
+                                  : "border-crt-primary/20 text-crt-primary/50 hover:border-crt-primary/50 hover:text-crt-primary"
+                              }`}
+                            >
+                              {st === "COMPROMISED" ? "COMP" : st}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Health & Stress Trackers */}
+                      <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-crt-primary/15">
+                        <div className="border border-crt-primary/20 bg-crt-surface/60 px-1.5 py-1 space-y-1">
+                          <div className="flex items-center justify-between text-[9px] font-bold tracking-wider uppercase text-crt-primary/70">
+                            <span className="inline-flex items-center gap-1">
+                              <Heart className="w-2.5 h-2.5 text-[#ff3333]" />
+                              HP
+                            </span>
+                            <span className="tabular-nums text-[10px]">
+                              <span
+                                className={
+                                  hp <= 0
+                                    ? "text-[#ff3333]"
+                                    : hp <= Math.ceil(maxHp * 0.35)
+                                      ? "text-[#ffb000]"
+                                      : "text-crt-primary"
+                                }
+                              >
+                                {hp}
+                              </span>
+                              <span className="text-crt-primary/45">/</span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={999}
+                                value={maxHp}
+                                onChange={(e) => {
+                                  const val = parseInt(e.target.value, 10);
+                                  if (!Number.isNaN(val) && val >= 1) {
+                                    void updateCrewVitals(member.id, {
+                                      max_hp: val,
+                                    });
+                                  }
+                                }}
+                                aria-label={`Max HP for ${member.char_name}`}
+                                className="w-8 bg-transparent text-right text-crt-primary/80 focus:text-crt-primary focus:outline-none border-b border-crt-primary/25 focus:border-crt-primary"
+                              />
+                            </span>
+                          </div>
+                          <div className="h-1 w-full bg-crt-bg overflow-hidden">
+                            <div
+                              className={`h-full transition-all ${
+                                hp <= 0
+                                  ? "bg-[#ff3333]"
+                                  : hp <= Math.ceil(maxHp * 0.35)
+                                    ? "bg-[#ffb000]"
+                                    : "bg-crt-primary"
+                              }`}
+                              style={{ width: `${hpPct}%` }}
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void updateCrewVitals(member.id, {
+                                  hp: Math.max(0, hp - 1),
+                                })
+                              }
+                              aria-label={`Decrease HP for ${member.char_name}`}
+                              className="crt-btn py-0.5 border border-crt-primary/25 text-[10px] font-bold hover:border-[#ff3333]/60 hover:text-[#ff3333] flex items-center justify-center"
+                            >
+                              <Minus className="w-2.5 h-2.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void updateCrewVitals(member.id, {
+                                  hp: Math.min(maxHp, hp + 1),
+                                })
+                              }
+                              aria-label={`Increase HP for ${member.char_name}`}
+                              className="crt-btn py-0.5 border border-crt-primary/25 text-[10px] font-bold hover:border-crt-primary hover:text-crt-primary flex items-center justify-center"
+                            >
+                              <Plus className="w-2.5 h-2.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="border border-crt-primary/20 bg-crt-surface/60 px-1.5 py-1 flex flex-col justify-between space-y-1">
+                          <div className="flex items-center justify-between text-[9px] font-bold tracking-wider uppercase text-crt-primary/70">
+                            <span className="inline-flex items-center gap-1">
+                              <Zap className="w-2.5 h-2.5 text-[#ffb000]" />
+                              STRESS
+                            </span>
+                            <span
+                              className={`tabular-nums text-[11px] font-bold ${
+                                stress >= 12
+                                  ? "text-[#ff3333]"
+                                  : stress >= 6
+                                    ? "text-[#ffb000]"
+                                    : "text-crt-primary"
+                              }`}
+                            >
+                              {stress}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void updateCrewVitals(member.id, {
+                                  stress: Math.max(0, stress - 1),
+                                })
+                              }
+                              aria-label={`Decrease stress for ${member.char_name}`}
+                              className="crt-btn py-0.5 border border-crt-primary/25 text-[10px] font-bold hover:border-crt-primary hover:text-crt-primary flex items-center justify-center"
+                            >
+                              <Minus className="w-2.5 h-2.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void updateCrewVitals(member.id, {
+                                  stress: stress + 1,
+                                })
+                              }
+                              aria-label={`Increase stress for ${member.char_name}`}
+                              className="crt-btn py-0.5 border border-crt-primary/25 text-[10px] font-bold hover:border-[#ffb000]/70 hover:text-[#ffb000] flex items-center justify-center"
+                            >
+                              <Plus className="w-2.5 h-2.5" />
+                            </button>
+                          </div>
                         </div>
                       </div>
-                      <span
-                        className={`px-1.5 py-0.5 text-[10px] font-bold uppercase border shrink-0 ${statusStyle(
-                          member.status
-                        )}`}
-                      >
-                        {member.status}
-                      </span>
-                    </div>
 
-                    <div className="grid grid-cols-4 gap-1">
-                      {CREW_STATUSES.map((st) => {
-                        const active = member.status === st;
-                        return (
+                      {/* Terminal Lockout & Remove Controls */}
+                      <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-crt-primary/15">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void setCrewTerminalDisabled(
+                              member.id,
+                              !termDisabled
+                            )
+                          }
+                          className={`crt-btn flex-1 py-1 px-2 border text-[9px] font-bold tracking-wider uppercase inline-flex items-center justify-center gap-1 ${
+                            termDisabled
+                              ? "border-[#ff3333]/75 bg-[#ff3333]/18 text-[#ff3333] hover:bg-[#ff3333]/28"
+                              : "border-crt-primary/25 text-crt-primary/70 hover:border-[#ffb000]/70 hover:text-[#ffb000]"
+                          }`}
+                        >
+                          <Ban className="w-3 h-3 shrink-0" />
+                          {termDisabled ? "ENABLE TERM" : "DISABLE TERM"}
+                        </button>
+
+                        {confirmingRemove ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => void handleRemoveCrew(member.id)}
+                              className="crt-btn py-1 px-2 border border-[#ff3333] bg-[#ff3333]/20 text-[#ff3333] text-[9px] font-bold uppercase hover:bg-[#ff3333]/30"
+                            >
+                              CONFIRM
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmRemoveCrewId(null)}
+                              className="crt-btn py-1 px-1.5 border border-crt-primary/30 text-crt-primary/70 text-[9px] font-bold uppercase hover:border-crt-primary"
+                            >
+                              NO
+                            </button>
+                          </div>
+                        ) : (
                           <button
-                            key={st}
                             type="button"
-                            onClick={() => void setCrewStatus(member.id, st)}
-                            className={`crt-btn py-1 text-[9px] font-bold tracking-wider uppercase border ${
-                              active
-                                ? statusStyle(st)
-                                : "border-crt-primary/20 text-crt-primary/50 hover:border-crt-primary/50 hover:text-crt-primary"
-                            }`}
+                            onClick={() => setConfirmRemoveCrewId(member.id)}
+                            title={`Remove ${member.char_name}`}
+                            aria-label={`Remove ${member.char_name}`}
+                            className="crt-btn py-1 px-2 border border-crt-primary/25 text-crt-primary/55 hover:border-[#ff3333]/70 hover:text-[#ff3333] text-[9px] font-bold uppercase inline-flex items-center gap-1"
                           >
-                            {st === "COMPROMISED" ? "COMP" : st}
+                            <Trash2 className="w-3 h-3" />
+                            KICK
                           </button>
-                        );
-                      })}
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -790,34 +1051,88 @@ export default function WardenPage() {
                 <span className="text-[10px] tracking-widest uppercase text-crt-primary/65">
                   COUNTDOWN CLOCK
                 </span>
-                <span className="text-[10px] uppercase text-[#ffb000]">
-                  {remainingSeconds > 0 ? "RUNNING" : "STANDBY"}
+                <span
+                  className={`text-[10px] font-bold uppercase ${
+                    isTimerRunning
+                      ? "text-crt-primary"
+                      : isTimerPaused
+                        ? "text-[#ffb000]"
+                        : "text-crt-primary/55"
+                  }`}
+                >
+                  {isTimerRunning
+                    ? "RUNNING"
+                    : isTimerPaused
+                      ? "PAUSED"
+                      : "STANDBY"}
                 </span>
               </div>
-              <div className="border border-crt-primary/30 bg-crt-bg py-2 text-center text-2xl font-bold tracking-[0.18em] tabular-nums crt-glow">
+              <div
+                className={`border bg-crt-bg py-2 text-center text-2xl font-bold tracking-[0.18em] tabular-nums ${
+                  isTimerPaused
+                    ? "border-[#ffb000]/75 text-[#ffb000] crt-glow-amber"
+                    : "border-crt-primary/30 crt-glow"
+                }`}
+              >
                 {formatCountdown(remainingSeconds)}
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-4 gap-1.5">
                 <button
                   type="button"
                   onClick={() => handleStartCountdown(5)}
-                  className="crt-btn min-h-[34px] border border-crt-primary/55 bg-crt-primary/12 text-[11px] font-bold tracking-wider uppercase hover:bg-crt-primary/22 flex items-center justify-center gap-1"
+                  className="crt-btn min-h-[34px] border border-crt-primary/55 bg-crt-primary/12 text-[10px] font-bold tracking-wider uppercase hover:bg-crt-primary/22 flex items-center justify-center gap-1"
                 >
                   <Play className="w-3 h-3" /> 05:00
                 </button>
                 <button
                   type="button"
                   onClick={() => handleStartCountdown(15)}
-                  className="crt-btn min-h-[34px] border border-crt-primary/55 bg-crt-primary/12 text-[11px] font-bold tracking-wider uppercase hover:bg-crt-primary/22 flex items-center justify-center gap-1"
+                  className="crt-btn min-h-[34px] border border-crt-primary/55 bg-crt-primary/12 text-[10px] font-bold tracking-wider uppercase hover:bg-crt-primary/22 flex items-center justify-center gap-1"
                 >
                   <Play className="w-3 h-3" /> 15:00
                 </button>
                 <button
                   type="button"
-                  onClick={() => void setCountdownEndAt(null)}
-                  className="crt-btn min-h-[34px] border border-crt-primary/30 text-[11px] font-bold tracking-wider uppercase text-crt-primary/80 hover:border-crt-primary/60 flex items-center justify-center gap-1"
+                  disabled={!isTimerRunning && !isTimerPaused}
+                  onClick={handleTogglePauseCountdown}
+                  className={`crt-btn min-h-[34px] border text-[10px] font-bold tracking-wider uppercase flex items-center justify-center gap-1 disabled:opacity-35 disabled:cursor-not-allowed ${
+                    isTimerPaused
+                      ? "border-crt-primary bg-crt-primary/20 text-crt-primary hover:bg-crt-primary/30"
+                      : "border-[#ffb000]/70 bg-[#ffb000]/14 text-[#ffb000] hover:bg-[#ffb000]/24"
+                  }`}
+                >
+                  {isTimerPaused ? (
+                    <>
+                      <Play className="w-3 h-3" /> GO
+                    </>
+                  ) : (
+                    <>
+                      <Pause className="w-3 h-3" /> PAUSE
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearCountdown}
+                  className="crt-btn min-h-[34px] border border-crt-primary/30 text-[10px] font-bold tracking-wider uppercase text-crt-primary/80 hover:border-crt-primary/60 flex items-center justify-center gap-1"
                 >
                   <RotateCcw className="w-3 h-3" /> CLR
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleAddCountdownSeconds(5)}
+                  className="crt-btn min-h-[32px] border border-crt-primary/40 bg-crt-bg text-[10px] font-bold tracking-wider uppercase hover:border-crt-primary hover:bg-crt-primary/12 flex items-center justify-center gap-1"
+                >
+                  <Plus className="w-3 h-3" /> 5 SEC
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddCountdownSeconds(30)}
+                  className="crt-btn min-h-[32px] border border-crt-primary/40 bg-crt-bg text-[10px] font-bold tracking-wider uppercase hover:border-crt-primary hover:bg-crt-primary/12 flex items-center justify-center gap-1"
+                >
+                  <Plus className="w-3 h-3" /> 30 SEC
                 </button>
               </div>
             </div>
@@ -1274,6 +1589,7 @@ export default function WardenPage() {
             npcs={npcs}
             handouts={handouts}
             onAddNpc={addNpc}
+            onUpdateNpc={updateNpc}
             onUpdateNpcStatus={updateNpcStatus}
             onDeleteNpc={deleteNpc}
             onSpawnNpcToken={async (npc) => {
